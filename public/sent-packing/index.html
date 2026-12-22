@@ -68,6 +68,9 @@ dialog::backdrop{background:#06343dcc}
 dialog h2{font-size:30px;margin-bottom:10px}dialog li{margin-bottom:8px}dialog ul{padding-left:20px}
 #stand div{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid #e6d3a8}#stand i{width:18px;height:18px;border-radius:50%}#stand b{flex:1;overflow-wrap:anywhere}
 .btns{display:grid;gap:8px;margin-top:14px}
+#clip{position:fixed;inset:0;z-index:20;background:#06343dd9;display:grid;place-content:center;justify-items:center;gap:12px;padding:16px;text-align:center;color:#fff;cursor:pointer}
+#film{display:block;width:min(720px,calc(100vw - 32px),calc((100dvh - 190px)*1.66));height:auto;aspect-ratio:600/360;border-radius:20px;border:7px solid #fffaf0;background:#8fdcec}
+#clip h2{font-size:clamp(24px,7vw,40px);overflow-wrap:anywhere;max-width:720px}#clip p{margin:0;font-weight:700}#clip button{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <main id="app">
@@ -110,6 +113,7 @@ dialog h2{font-size:30px;margin-bottom:10px}dialog li{margin-bottom:8px}dialog u
  <div id="chat"></div>
 </section>
 </main>
+<div id="clip" hidden><h2 id="clipT" role="status"></h2><svg id="film" viewBox="0 0 600 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg><p id="clipS"></p><button id="bSkip">Skip</button></div>
 <dialog id="dRules"><h2>How to play</h2><ul>
 <li>Pop the dome to roll. You need a 6 to bring a piece out of your beach hut.</li>
 <li>Race clockwise round the 28 pebbles, then up your own coloured steps in the middle.</li>
@@ -118,7 +122,7 @@ dialog h2{font-size:30px;margin-bottom:10px}dialog li{margin-bottom:8px}dialog u
 <li>Every 6 earns another go.</li>
 <li>You need an exact roll to land on a step. First to get all their pieces home wins.</li>
 <li>If you only have one possible move, it's played for you.</li></ul>
-<div class="btns"><button id="bRok" class="go">Got it</button></div></dialog>
+<div class="btns"><button id="bClip">Show me a send-off clip</button><button id="bRok" class="go">Got it</button></div></dialog>
 <dialog id="dWin"><h2 id="winT"></h2><div id="stand"></div><div class="btns"><button id="bAgain" class="go big">Play again</button><button id="bWinX">Look at the board</button></div></dialog>
 <script>
 {
@@ -193,6 +197,60 @@ function tone(f,f2,d,type='sine',v=.22,at=0){if(!snd||!ac)return;const t=ac.curr
 addEventListener('pointerdown',()=>{try{ac??=new(self.AudioContext||self.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch{}});
 const sfx={pop(){tone(180,900,.07,'square',.12);for(let i=0;i<5;i++)tone(700+i*90,300,.04,'triangle',.12,.1+i*.09)},step(){tone(420,560,.07,'sine',.15)},hit(){tone(700,90,.55,'sawtooth',.12)},home(){[523,659,784].forEach((f,i)=>tone(f,f,.16,'triangle',.2,i*.09))},win(){[523,659,784,1047,784,1047].forEach((f,i)=>tone(f,f,.25,'triangle',.22,i*.13))}};
 
+/* ---------- send-off clips: little cartoons, 600x360, drawn from time t in ms ---------- */
+const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),sg=(t,a,b)=>cl((t-a)/(b-a)),lp=(a,b,k)=>a+(b-a)*k,eo=k=>1-(1-k)**3,ei=k=>k*k*k;
+const toon=(p,id,mood)=>`<g id="${id}"><path d="M-27 27Q-27 -2 -11 -9H11Q27 -2 27 27Q0 37 -27 27Z" fill="${COL[p]}" stroke="${DK[p]}" stroke-width="3"/><circle cy="-18" r="21" fill="${COL[p]}" stroke="${DK[p]}" stroke-width="3"/><g fill="#fff">${MARK[p]}</g><path d="M-13 -30Q-8 -36 1 -36" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".7"/>${mood==='bad'
+ ?'<circle cx="-8" cy="-21" r="7.5" fill="#fff"/><circle cx="8" cy="-21" r="7.5" fill="#fff"/><circle cx="-8" cy="-21" r="2.6" fill="#12303a"/><circle cx="8" cy="-21" r="2.6" fill="#12303a"/><ellipse cy="-7" rx="5" ry="6" fill="#4a0f18"/><path d="M-16 -31L-5 -34M16 -31L5 -34" stroke="#12303a" stroke-width="3" stroke-linecap="round"/>'
+ :'<circle cx="-7" cy="-20" r="6" fill="#fff"/><circle cx="7" cy="-20" r="6" fill="#fff"/><circle cx="-5" cy="-19" r="3" fill="#12303a"/><circle cx="9" cy="-19" r="3" fill="#12303a"/><path d="M-15 -30L-3 -26M15 -30L3 -26" stroke="#12303a" stroke-width="3" stroke-linecap="round"/><path d="M-9 -9Q0 2 10 -10Z" fill="#fff" stroke="#12303a" stroke-width="2"/>'}</g>`;
+const beach=`<rect width="600" height="360" fill="#8fdcec"/><circle cx="505" cy="62" r="34" fill="#ffd95e"/><g fill="#fff"><path d="M60 78a20 20 0 0 1 36-12a24 24 0 0 1 44 12Z"/><path d="M330 52a14 14 0 0 1 26-8a18 18 0 0 1 32 8Z"/></g><rect y="205" width="600" height="60" fill="#1d93a6"/><path d="M0 226H90M160 238H270M350 222H470M520 240H600" stroke="#7fd3dc" stroke-width="4" stroke-linecap="round"/><path d="M0 258Q150 238 300 256T600 250V360H0Z" fill="#f4d294"/><path d="M0 330Q200 312 600 334V360H0Z" fill="#e5bd74"/>`;
+const hut=(p,id)=>`<g id="${id}"><rect x="-46" y="-50" width="92" height="80" fill="#fff"/>${[0,1,2,3].map(i=>`<rect x="${-46+i*23+6}" y="-50" width="11" height="80" fill="${COL[p]}"/>`).join('')}<rect x="-17" y="-22" width="34" height="52" rx="4" fill="${DK[p]}"/><path d="M-58 -44L0 -92L58 -44Z" fill="${COL[p]}" stroke="${DK[p]}" stroke-width="8" stroke-linejoin="round"/></g>`;
+const kase=id=>`<g id="${id}"><path d="M-12 -22V-32H12V-22" fill="none" stroke="#5a3418" stroke-width="6"/><rect x="-36" y="-24" width="72" height="50" rx="8" fill="#b5703a" stroke="#5a3418" stroke-width="4"/><path d="M-20 -24V26M20 -24V26" stroke="#5a3418" stroke-width="5"/><rect x="-10" y="-8" width="20" height="14" rx="2" fill="#fff3d6"/></g>`;
+const bang=(id,c='#ffd95e')=>`<path id="${id}" d="M0 -60L14 -24L48 -40L30 -8L62 6L26 16L36 50L4 28L-22 56L-22 20L-60 20L-32 -4L-52 -36L-16 -24Z" fill="${c}" stroke="#ff6b4a" stroke-width="6" stroke-linejoin="round"/>`;
+const wah=[[2750,()=>tone(311,300,.2,'sawtooth',.08)],[2980,()=>tone(294,283,.2,'sawtooth',.08)],[3210,()=>tone(277,233,.55,'sawtooth',.08)]];
+const tune=[523,659,587,698,659,784].map((f,i)=>[60+i*150,()=>tone(f,f,.1,'triangle',.12)]);
+const CLIPS=[
+{line:'gets the boot',still:1500,art:(a,b)=>beach+hut(b,'h')+kase('k')+toon(b,'v','bad')+`<g id="b"><path d="M-34 -330H30V-60Q34 -44 84 -34Q112 -26 110 0H-34Z" fill="#6b3f22" stroke="#3d2110" stroke-width="7" stroke-linejoin="round"/><rect x="-40" y="-2" width="156" height="18" rx="6" fill="#2b1609"/><rect x="-42" y="-200" width="80" height="26" rx="6" fill="${COL[a]}"/><path d="M8 -150H34M8 -120H34M10 -90H36" stroke="#fff3d6" stroke-width="7" stroke-linecap="round"/></g>`+bang('x')+toon(a,'a'),
+ cues:[[1250,()=>{tone(130,45,.28,'square',.2);tone(900,200,.1,'square',.1)}],[1350,()=>tone(400,1500,.8,'sine',.12)],[2450,()=>tone(160,60,.2,'square',.16)]],
+ f(t,P){const k=sg(t,1250,2450),w=t<1250&&t>500?Math.sin(t/28)*3:0;P('a',70,262+Math.abs(Math.sin(t/160))*-14,0,1.5);
+  P('b',lp(-110,lp(130,225,ei(sg(t,1050,1250))),eo(sg(t,250,800)))-lp(0,360,ei(sg(t,1700,2300))),300,lp(0,-28,sg(t,800,1050))+lp(0,44,ei(sg(t,1080,1250))),.85);
+  P('v',lp(330,540,k)+w,246-Math.sin(k*Math.PI)*190+lp(0,30,k),k*1080,lp(1.7,.5,k),0,k<1);P('k',lp(400,520,k),285-Math.sin(k*Math.PI)*120,k*-540,lp(1,.4,k),0,k<1);
+  P('x',320,240,t/9,t>1240&&t<1520?1.2:0);const j=t>2450?Math.exp(-(t-2450)/180)*Math.sin((t-2450)/28)*8:0;P('h',540,284,j,1)}},
+{line:'gets picked up by a seagull',still:1900,art:(a,b)=>beach+toon(a,'a')+kase('k')+toon(b,'v','bad')+`<g id="g"><path id="w2" d="M0 0Q-60 -80 -130 -50Q-70 -30 -10 20Z" fill="#c9d6da" stroke="#5b6f76" stroke-width="4"/><path d="M-80 12Q-30 -34 40 -14Q60 -40 86 -22Q92 8 56 22Q0 48 -80 12Z" fill="#fff" stroke="#5b6f76" stroke-width="4"/><path d="M84 -20L124 -8L84 2Z" fill="#ffb01f" stroke="#b86f00" stroke-width="3"/><circle cx="70" cy="-14" r="8" fill="#fff" stroke="#5b6f76" stroke-width="3"/><circle cx="73" cy="-14" r="3.5" fill="#12303a"/><path d="M58 -30L82 -24" stroke="#12303a" stroke-width="4" stroke-linecap="round"/><path id="w1" d="M10 -4Q-40 -100 -120 -80Q-60 -40 -20 24Z" fill="#e8f0f2" stroke="#5b6f76" stroke-width="4"/><path d="M-6 30V52M14 30V52" stroke="#ffb01f" stroke-width="6" stroke-linecap="round"/></g><ellipse id="s" rx="10" ry="15" fill="#fff" stroke="#b9c6ca" stroke-width="3"/><g id="sp"><path d="M-30 0Q-34 -14 -12 -14Q0 -26 14 -13Q34 -12 30 2Q22 10 16 4Q14 26 6 6Q-8 12 -12 4Q-26 12 -30 0Z" fill="#fff" stroke="#b9c6ca" stroke-width="3"/></g>`,
+ cues:[[500,()=>tone(1500,900,.18,'sawtooth',.07)],[720,()=>tone(1600,850,.25,'sawtooth',.07)],[1300,()=>tone(300,900,.2,'square',.1)],[2050,()=>tone(1200,300,.45,'sine',.12)],[2500,()=>tone(200,70,.18,'square',.18)]],
+ f(t,P,E){const i=sg(t,300,1300),o=sg(t,1300,2500),gx=t<1300?lp(-140,300,eo(i)):lp(300,760,o),gy=t<1300?lp(30,150,i*i):lp(150,20,eo(o)),c=t>1300,wob=Math.sin(t/70)*12;
+  P('g',gx,gy,c?-10:14*(1-i),1);E('w1').setAttribute('transform',`rotate(${Math.sin(t/60)*34})`);E('w2').setAttribute('transform',`rotate(${Math.sin(t/60)*26})`);
+  P('v',c?gx+4:304+(t>700?Math.sin(t/25)*3:0),c?gy+118:246,c?wob:0,1.7);P('k',392,lp(285,285,1),c?0:0,1);P('a',110,262-Math.abs(Math.sin(t/150))*12,0,1.5);
+  const d=sg(t,2050,2500);P('s',lp(470,392,d),lp(60,262,d*d),20,d>0&&d<1?1:0);P('sp',392,262,0,t>2500?1.15:0)}},
+{line:'gets fired from a cannon',still:1750,art:(a,b)=>beach+hut(b,'h')+toon(b,'v','bad')+`<g id="c"><path d="M-60 -34H76Q88 0 76 34H-60Q-92 0 -60 -34Z" fill="#33464d" stroke="#16242a" stroke-width="6"/><rect x="62" y="-42" width="22" height="84" rx="8" fill="#50666e" stroke="#16242a" stroke-width="5"/><rect x="-24" y="-36" width="16" height="72" fill="${COL[a]}"/></g><g id="wh"><circle r="36" fill="#8a5630" stroke="#4b2a12" stroke-width="7"/><path d="M-30 0H30M0 -30V30M-21 -21L21 21M21 -21L-21 21" stroke="#4b2a12" stroke-width="6"/><circle r="9" fill="#4b2a12"/></g><g id="fz">${bang('fi','#fff')}</g><g id="sm" fill="#fff" opacity=".9"><circle r="34"/><circle cx="36" cy="-18" r="28"/><circle cx="62" cy="10" r="24"/><circle cx="28" cy="24" r="24"/></g>`+toon(a,'a')+`<g id="hl"><path d="M-14 -4L-4 -16L4 -6L14 -14L16 6L4 14L-8 8Z" fill="#0c2730"/></g>`,
+ cues:[[300,()=>tone(2200,1700,.9,'triangle',.05)],[1300,()=>{tone(110,30,.5,'square',.24);tone(300,40,.4,'sawtooth',.14)}],[1400,()=>tone(1500,350,1,'sine',.12)],[2450,()=>{tone(180,50,.25,'square',.2);tone(800,200,.15,'square',.08)}]],
+ f(t,P){const k=sg(t,1300,2450),r=t>1300?Math.exp(-(t-1300)/160)*-34:0,sh=t<1300&&t>900?Math.sin(t/20)*3:0;P('a',56,262+(t>1300?-Math.abs(Math.sin(t/110))*18:0),0,1.4);
+  P('c',170+r+sh,250,-38,1);P('wh',160+r*.6,296,r*2,1);P('fz',124,216,t/2,t<1300?.32+Math.sin(t/30)*.08:0);
+  P('v',t<1300?232+sh:lp(238,520,k),t<1300?202+Math.sin(t/60)*3:lp(195,215,k)-Math.sin(k*Math.PI)*150,t<1300?46:46+k*900,t<1300?1.15:lp(1.3,.8,k),0,k<1);
+  const s=sg(t,1300,2300);P('sm',240+s*50,200-s*40,0,t>1300?lp(.6,2.1,eo(s)):0,0,s<1);E0('sm').style.opacity=1-s;
+  const j=t>2450?Math.exp(-(t-2450)/200)*Math.sin((t-2450)/26)*9:0;P('h',520,284,j,1);P('hl',514,222,0,t>2450?1.4:0)}},
+{line:'gets wiped out by a wave',still:1500,art:(a,b)=>beach+toon(b,'v','bad')+`<g id="r"><circle r="27" fill="none" stroke="#fff" stroke-width="17"/><circle r="27" fill="none" stroke="#e23d4b" stroke-width="17" stroke-dasharray="21.2 21.2"/></g><g id="w"><path d="M-60 330V60Q0 -90 150 -40Q230 -10 214 60Q180 6 126 38Q90 70 130 160Q170 250 260 330Z" fill="#1d93a6" stroke="#0b5f6e" stroke-width="6"/><path d="M-20 330V110Q10 0 110 0Q60 40 76 130Q92 230 150 330Z" fill="#4fbccb"/><g fill="#fff"><circle cx="214" cy="56" r="20"/><circle cx="196" cy="24" r="22"/><circle cx="160" cy="-8" r="24"/><circle cx="118" cy="-30" r="20"/><circle cx="228" cy="82" r="13"/></g></g><g id="su">${toon(a,'a')}<path d="M-54 34Q0 50 62 24Q40 48 0 48Q-36 48 -54 34Z" fill="#ffd95e" stroke="#ff6b4a" stroke-width="4"/></g>`,
+ cues:[[300,()=>tone(60,240,1,'sawtooth',.1)],[1250,()=>{tone(240,50,.6,'sawtooth',.16);tone(1400,200,.5,'triangle',.06)}],[2300,()=>tone(700,1000,.08,'sine',.14)],[2480,()=>tone(900,1300,.08,'sine',.14)]],
+ f(t,P){const k=sg(t,250,2100),x=lp(-250,720,k),hit=x+125>330,y=122+Math.sin(t/120)*5,b=sg(t,2050,2550),up=eo(sg(t,2600,2850));P('w',x,y,0,.72);P('su',x+78,y-66+Math.sin(t/90)*4,Math.sin(t/130)*9+8,1.1);
+  if(t<2600)P('v',hit?x+128:330+(t>500?Math.sin(t/24)*3:0),hit?y+110+Math.sin(t/60)*16:246,hit?t/1.4:0,1.6,0,k<1);else P('v',330,lp(292,262,up),Math.sin(t/110)*7,1,up,up>0);
+  P('r',330,lp(120,284,1-Math.abs(Math.cos(b*Math.PI*1.5))*(1-b)),t<2550?t/4:637,t>2050?1.15:0)}},
+{line:'gets packed off in a suitcase',still:2050,art:(a,b)=>beach+hut(b,'h')+toon(a,'a')+`<g id="ob"><rect x="-70" y="-14" width="140" height="54" rx="9" fill="#b5703a" stroke="#5a3418" stroke-width="5"/><path id="hh" d="M-34 -4H34" stroke="#5a3418" stroke-width="0"/></g>`+toon(b,'v','bad')+`<g id="fr"><rect x="-70" y="-6" width="140" height="48" rx="9" fill="#b5703a" stroke="#5a3418" stroke-width="5"/><path d="M-40 -6V42M40 -6V42" stroke="#5a3418" stroke-width="7"/></g><g id="ld"><rect x="-72" y="-42" width="144" height="42" rx="10" fill="#c98246" stroke="#5a3418" stroke-width="5"/><path d="M-14 -42V-56H14V-42" fill="none" stroke="#5a3418" stroke-width="7"/></g><g id="st"><rect x="-62" y="-17" width="124" height="34" rx="5" fill="#fff3d6" stroke="#e23d4b" stroke-width="5"/><text text-anchor="middle" y="8" font-family="Lilita One,sans-serif" font-size="22" fill="#e23d4b">GO HOME</text></g>`,
+ cues:[[750,()=>tone(500,160,.2,'sine',.16)],[1050,()=>{tone(190,60,.15,'square',.2)}],[1250,()=>tone(300,1400,.25,'sawtooth',.05)],[1650,()=>tone(120,50,.16,'square',.24)],[2150,()=>tone(300,1200,.4,'sine',.12)],[2600,()=>tone(170,60,.2,'square',.18)]],
+ f(t,P){const d=ei(sg(t,650,1000)),g=eo(sg(t,150,450)),k=sg(t,2150,2620),x=lp(300,540,k),y=274-Math.sin(k*Math.PI)*130,r=k*400,s=lp(1,.35,k),bu=t>1050&&t<1650?Math.sin(t/22)*4:0,on=k<1;
+  P('a',lp(110,200,Math.sin(sg(t,1900,2350)*Math.PI)),262-Math.abs(Math.sin(t/140))*12,lp(0,20,Math.sin(sg(t,1900,2350)*Math.PI)),1.5);P('ob',x+bu,y,r,s*g,0,on);
+  P('v',300,lp(196,276,d)+Math.sin(t/30)*2,0,1.5,lp(1.5,.5,d),t<1050);P('fr',x+bu,y,r,s*g,0,on);
+  const rad=r*Math.PI/180;P('ld',t<900?300:x+bu+4*s*Math.sin(rad),t<900?lp(-60,60,g):lp(60,y-4*s*Math.cos(rad),ei(sg(t,900,1050))),t<900?-12:r,s,0,on&&t>150);
+  P('st',x,t<1650?lp(-30,y+4,ei(sg(t,1450,1650))):y+4,t<1650?0:r-9,t>1450?s*(t<1700?1.25:1):0,0,on);const j=t>2620?Math.exp(-(t-2620)/180)*Math.sin((t-2620)/26)*9:0;P('h',540,284,j,1)}}];
+const E0=i=>document.getElementById('z-'+i);
+const place=(i,x,y,r=0,s=1,sy=0,on=true)=>{const e=E0(i);e.setAttribute('transform',`translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${r.toFixed(1)}) scale(${Math.max(s,.001).toFixed(3)} ${Math.max(sy||s,.001).toFixed(3)})`);e.style.display=on&&s>.002?'':'none'};
+let endClip=null;
+const DUR=3700;
+function loadClip(n,a,b,an,bn){const C=CLIPS[n];$('film').innerHTML=C.art(a,b).replace(/ id="/g,' id="z-');$('clipT').textContent=`${bn} ${C.line}!`;$('clipS').textContent=`Courtesy of ${an}`;return C}
+function playClip(n,a,b,an,bn){endClip?.();if(document.hidden)return Promise.resolve();const C=loadClip(n,a,b,an,bn);$('clip').hidden=false;
+  return new Promise(res=>{let done=false,raf=0,q=[...tune,...C.cues,...wah].sort((x,y)=>x[0]-y[0]);const t0=performance.now();
+    const fin=()=>{if(done)return;done=true;cancelAnimationFrame(raf);clearTimeout(to);$('clip').hidden=true;endClip=null;res()},to=setTimeout(fin,reduced?1500:DUR);endClip=fin;
+    if(reduced){C.f(C.still,place,E0);sfx.hit();return}
+    const step=()=>{if(done)return;const t=performance.now()-t0;while(q.length&&q[0][0]<=t)q.shift()[1]();C.f(t,place,E0);raf=requestAnimationFrame(step)};step()})}
+
 /* ---------- game shell ---------- */
 let S=freshState(),mode='home',net=null,queue=[],busy=false,since=0,bubbles={},gen=0,spect=false,saidFor='';
 const online=mode2=>mode==='online';
@@ -204,7 +262,7 @@ const human=()=>{const s=S.seats[S.turn];return s&&!s.bot};
 
 function commit(N){N.v=S.v+1;N.w=ME;accept(N);if(mode==='online')net.state()}
 function accept(N){const jump=!(N.v===S.v+1&&N.phase!=='lobby'&&S.phase==='play'&&N.n===S.n);S=N;
-  if(jump){queue=[];gen++;busy=false;snap();afterShow()}else{queue.push(N);if(!busy)pump()}
+  if(jump){endClip?.();queue=[];gen++;busy=false;snap();afterShow()}else{queue.push(N);if(!busy)pump()}
   if(mode==='local')store.set('local',N.phase==='play'?N:null)}
 async function pump(){const g=gen;busy=true;while(queue.length&&g===gen){const N=queue.shift();panels(N);await animate(N,g);if(g===gen)snap(N)}
   if(g===gen){busy=false;afterShow()}}
@@ -212,7 +270,7 @@ async function animate(N,g){const e=N.ev,T=reduced?0:1;if(!e)return;const who=S.
   if(e.t==='roll'){sfx.pop();try{navigator.vibrate?.(25)}catch{}const d=$('die');d.classList.remove('roll');d.getBoundingClientRect();d.classList.add('roll');await wait(280*T);if(g!==gen)return;drawDie(e.n);await wait(330*T);d.classList.remove('roll')}
   if(e.t==='move'){const el=pcs[e.p][e.i];$('pcs').append(el);
     if(e.f<0){put(e.p,e.i,0);sfx.step();await wait(260*T)}else for(let s=e.f+1;s<=e.to;s++){put(e.p,e.i,s);sfx.step();await wait(175*T);if(g!==gen)return}
-    if(e.h){const[q,j]=e.h;const v=pcs[q][j];$('pcs').append(v);sfx.hit();try{navigator.vibrate?.([40,40,80])}catch{}v.classList.add('fly');put(q,j,-1);say(`${who} sent ${N.seats[q]?.name||CN[q]} packing!`);await wait(1100);v.classList.remove('fly')}
+    if(e.h){const[q,j]=e.h;const v=pcs[q][j];$('pcs').append(v);sfx.hit();try{navigator.vibrate?.([40,40,80])}catch{}v.classList.add('fly');put(q,j,-1);say(`${who} sent ${N.seats[q]?.name||CN[q]} packing!`);await playClip(N.hits.reduce((x,y)=>x+y,q)%CLIPS.length,e.p,q,who,N.seats[q]?.name||CN[q]);if(g!==gen)return;await wait(1100);v.classList.remove('fly')}
     else if(e.to>27&&e.f<28){sfx.home();await wait(350)}}}
 function snap(N=S){if(pcs[0]?.length!==N.n)drawPieces(N.n);for(let p=0;p<4;p++)for(let i=0;i<N.n;i++){put(p,i,N.pos[p][i]);pcs[p][i].style.display=N.phase!=='lobby'&&!N.seats[p]?'none':''}drawDie(N.die);panels(N)}
 function afterShow(){since=Date.now();show()}
@@ -338,7 +396,7 @@ async function goOnline(code,host){mode='online';lobKey='';const old=store.get('
   loadLog(code);winShown=-1;queue=[];gen++;busy=false;net=new Net(code,host&&!old);if(old&&host)net.host=true;
   if(location.hash.slice(1)!==code)location.hash=code;snap();afterShow();
   try{await net.start()}catch{say("Couldn't load the online part. Check your internet, then refresh.")}}
-function home(){if(net){net.stop();net=null}mode='home';if(location.hash)history.replaceState(null,'',location.href.split('#')[0]);
+function home(){endClip?.();if(net){net.stop();net=null}mode='home';if(location.hash)history.replaceState(null,'',location.href.split('#')[0]);
   S=freshState();S.v=5;S.phase='play';S.seats=[0,1,2,3].map(p=>({id:'d'+p,name:CN[p],bot:true}));S.pos=[[29,16,5,-1],[30,20,-1,-1],[11,2,-1,-1],[31,28,9,-1]];S.turn=2;S.die=6;
   queue=[];gen++;busy=false;snap();afterShow();$('bResume').hidden=!valid(store.get('local'));$('name').value=store.get('name')||'';
   $('homeNote').textContent=noNet()?'Online play works from the web address the game is hosted at. Here you can play on one device or against the computer.':'No sign-up needed. Friends join from a link on any phone or computer.';$('bOnline').hidden=noNet();$('bLocal').classList.toggle('go',noNet())}
@@ -356,7 +414,8 @@ $('pcs').onclick=e=>tapPiece(e.target.closest('.pc'));$('pcs').onkeydown=key(e=>
 $('bRules').onclick=()=>$('dRules').showModal();$('bRok').onclick=()=>$('dRules').close();
 const sl=()=>{$('bSnd').textContent=snd?'Sound on':'Sound off';$('bSnd').setAttribute('aria-pressed',snd)};sl();
 $('bSnd').onclick=()=>{snd=!snd;store.set('snd',snd);sl()};
-$('bQuit').onclick=home;
+$('bQuit').onclick=home;$('clip').onclick=()=>endClip?.();addEventListener('keydown',e=>{if(e.key==='Escape')endClip?.()});
+let demo=0;$('bClip').onclick=()=>{$('dRules').close();const n=demo++%CLIPS.length;playClip(n,n%4,(n+1)%4,CN[n%4],CN[(n+1)%4])};
 $('bOnline').onclick=()=>{if(saveName('name'))goOnline(rid(10),true)};
 $('bJoin').onclick=()=>{if(saveName('jname'))goOnline(location.hash.slice(1).toUpperCase(),false)};
 $('name').onkeydown=e=>{if(e.key==='Enter'&&!$('bOnline').hidden)$('bOnline').click()};$('jname').onkeydown=e=>{if(e.key==='Enter')$('bJoin').click()};
@@ -377,6 +436,6 @@ $('bShare').onclick=async()=>{if(navigator.share)try{await navigator.share({titl
 $('bWa').onclick=()=>{const a=document.createElement('a');a.href='https://wa.me/?text='+encodeURIComponent(inviteText());a.target='_blank';a.rel='noopener';a.click()};
 addEventListener('hashchange',route);addEventListener('pagehide',()=>{if(mode==='online')net.msg({t:'bye'}).catch(()=>{})});
 route();
-self.__sp={get S(){return S},moves,doMove,doRoll,doPass,botPick,valid,newPos,hitAt,cell,get mode(){return mode},get busy(){return busy},get net(){return net}};
+self.__sp={CLIPS,loadClip,playClip,frame(n,t){CLIPS[n].f(t,place,E0)},get S(){return S},moves,doMove,doRoll,doPass,botPick,valid,newPos,hitAt,cell,get mode(){return mode},get busy(){return busy},get net(){return net}};
 }
 </script></body></html>
