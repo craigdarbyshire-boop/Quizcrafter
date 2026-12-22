@@ -36,8 +36,7 @@ header button{background:#ffffff24;color:#fff;box-shadow:none;padding:8px 10px;f
 .pl span{font-weight:800;white-space:nowrap}
 .pl.on{background:#fffaf0;color:var(--ink);border-color:var(--c)}
 .pl.off{opacity:.6}
-.say{position:absolute;left:12px;top:-24px;background:#fff;color:var(--ink);border-radius:12px;padding:4px 12px;font-weight:800;box-shadow:0 3px 8px #0004;z-index:3}
-.r2 .say{top:auto;bottom:-24px}
+.say{position:absolute;left:12px;top:-24px;background:#fff;color:var(--ink);border-radius:12px;padding:4px 12px;font-weight:800;box-shadow:0 3px 8px #0004;z-index:3;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #board{display:block;width:100%;height:auto;touch-action:manipulation}
 #pop{cursor:default}#pop.can{cursor:pointer}
 #pop:focus{outline:none}#pop:focus-visible .rim{stroke:#12303a}
@@ -53,7 +52,9 @@ header button{background:#ffffff24;color:#fff;box-shadow:none;padding:8px 10px;f
 @keyframes rat{0%{transform:rotate(0) translateY(0)}25%{transform:rotate(200deg) translateY(-34px)}60%{transform:rotate(420deg) translateX(26px)}100%{transform:rotate(720deg)}}
 #say{color:#fff;font-weight:800;font-size:19px;text-align:center;min-height:28px}
 #chat{display:flex;flex-wrap:wrap;gap:6px}
-#chat button{background:#ffffff24;color:#fff;box-shadow:none;flex:1 0 auto;padding:8px 9px;font-size:14px}
+#log{height:170px;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:2px solid #e6d3a8;border-radius:14px;padding:8px 12px}
+#log p{margin:0 0 6px;overflow-wrap:anywhere;line-height:1.35}#log b{margin-right:6px}#log i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}#log:empty::before{content:"No messages yet. Say hello!";color:#4a5b5f}
+#chat button{background:#0f6573;color:#fff;box-shadow:none;flex:1 0 auto;padding:8px 9px;font-size:14px}
 .card{background:var(--card);border-radius:22px;padding:18px;display:grid;gap:12px;box-shadow:0 6px 0 #0a4b57}
 .card h2{font-size:26px}.card p{margin:0}
 .card label{font-weight:800;display:grid;gap:4px}
@@ -78,7 +79,6 @@ dialog h2{font-size:30px;margin-bottom:10px}dialog li{margin-bottom:8px}dialog u
 <section id="vPlay" hidden>
  <button id="bPop" class="go big">Pop the dice</button>
  <button id="bSub" class="big" hidden></button>
- <div id="chat" style="margin-top:10px"></div>
 </section>
 <section id="vHome" class="card">
  <h2>Race home. Send your mates back.</h2>
@@ -102,6 +102,12 @@ dialog h2{font-size:30px;margin-bottom:10px}dialog li{margin-bottom:8px}dialog u
  <div id="opts"><label class="chk" id="fillL"><input type="checkbox" id="fill" checked>Fill empty seats with computer players</label>
  <label for="len">Game length<select id="len"><option value="4">Full game, 4 pieces each</option><option value="2">Quick game, 2 pieces each</option></select></label></div>
  <button id="bStart" class="go big">Start game</button><p id="lobN" class="note"></p>
+</section>
+<section id="vChat" class="card" hidden>
+ <h2 style="font-size:22px">Chat</h2>
+ <div id="log" role="log" aria-live="polite" aria-label="Messages" tabindex="0"></div>
+ <form id="fChat" class="link" autocomplete="off"><input id="cIn" maxlength="140" aria-label="Your message" placeholder="Say something" enterkeyhint="send"><button class="go">Send</button></form>
+ <div id="chat"></div>
 </section>
 </main>
 <dialog id="dRules"><h2>How to play</h2><ul>
@@ -239,7 +245,7 @@ function show(){
     if(gone)say(`${s.name} seems to have dropped off`);
     else if(!S.rolled)say(S.ev&&S.ev.t!=='pass'&&S.ev.p===S.turn&&S.die===6?`${you?'You get':nm+' gets'} another go`:you?'Your turn':`${nm}'s turn`);
     else{const k=moves(S).length;say(k===0?`${you?'You':nm} rolled ${S.die}. No move`:k>1&&mine?`${S.die}! Tap a piece to move`:`${you?'You':nm} rolled ${S.die}`)}}
-  $('chat').hidden=mode==='online'&&mySeat()<0||mode==='local';
+  $('vChat').hidden=mode!=='online'||mySeat()<0;
   if(S.phase==='over'&&!busy&&mode!=='home'&&winShown!==S.v){winShown=S.v;win()}
   if(S.phase!=='over'&&$('dWin').open)$('dWin').close()}
 function win(){const w=S.seats[S.win];$('winT').textContent=mode==='online'&&w.id===ME&&!w.bot?'You win!':`${w.name} wins!`;sfx.win();
@@ -307,7 +313,8 @@ class Net{
     seen[o.id]=o.t==='bye'?0:Date.now();
     if(o.t==='hb'&&this.synced){if(o.v<S.v)this.state()}
     if(o.t==='hb'&&o.join&&S.phase==='lobby'&&this.synced&&leader()===ME&&!S.seats.some(s=>s?.id===o.id)&&!this.kicked?.has(o.id)){const p=S.seats.indexOf(null);if(p>=0){const N=structuredClone(S);N.seats[p]={id:o.id.slice(0,20),name:String(o.join).slice(0,14)||'Player',bot:false};N.ev=null;commit(N)}}
-    if(o.t==='say'){const p=S.seats.findIndex(s=>s?.id===o.id);if(p>=0)bubble(p,CHAT[o.n]||'')}}
+    if(o.t==='say'){const p=S.seats.findIndex(s=>s?.id===o.id);if(p>=0)addMsg(p,CHAT[o.n])}
+    if(o.t==='chat'&&typeof o.x==='string'){const p=S.seats.findIndex(s=>s?.id===o.id);if(p>=0)addMsg(p,o.x)}}
   tick(){const now=Date.now(),up=this.cs.some(c=>c.ok);if(up)this.lastUp=now;
     const was=this.down;this.down=this.synced&&now-(this.lastUp||now)>4000;
     if(!this.synced&&this.host&&up){this.synced=true;this.state();show()}
@@ -318,13 +325,17 @@ class Net{
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&net){net.last=0;net.cs.forEach(c=>{if(!c.connected)c.reconnect()})}});
 const CHAT=['Ha!','Sorry!','Not again','Nice one','Hurry up'];
 $('chat').innerHTML=CHAT.map((c,i)=>`<button data-n="${i}">${c}</button>`).join('');
-function bubble(p,t){if(!t)return;bubbles[p]=t;panels();clearTimeout(bubble['t'+p]);bubble['t'+p]=setTimeout(()=>{delete bubbles[p];panels()},2600)}
+function bubble(p,t){if(!t)return;bubbles[p]=t;panels();clearTimeout(bubble['t'+p]);bubble['t'+p]=setTimeout(()=>{delete bubbles[p];panels()},Math.min(6000,2600+t.length*40))}
 
+let log=[];
+function drawLog(){const L=$('log');L.replaceChildren(...log.map(m=>{const e=document.createElement('p'),i=document.createElement('i'),b=document.createElement('b');i.style.background=COL[m.p];b.textContent=m.n;e.append(i,b,m.x);return e}));L.scrollTop=L.scrollHeight}
+function addMsg(p,x){x=String(x||'').replace(/\s+/g,' ').trim().slice(0,140);if(!x||!S.seats[p])return;log.push({p,n:S.seats[p].name,x});log=log.slice(-60);store.set('chat.'+net.code,log);drawLog();bubble(p,x);if(S.seats[p].id!==ME)tone(880,1180,.09,'sine',.1)}
+function loadLog(c){const o=store.get('chat.'+c);log=Array.isArray(o)?o.filter(m=>m&&COL[m.p]&&typeof m.n==='string'&&typeof m.x==='string'):[];drawLog()}
 const noNet=()=>!!self.claude?.use||/claude/.test(location.hostname)||location.protocol==='file:'||!self.crypto?.subtle;
 async function goOnline(code,host){mode='online';lobKey='';const old=store.get('room.'+code);S=freshState();S.v=host?1:0;
   if(old&&valid(old)){S=old;host=host||old.seats.some(s=>s?.id===ME)}
   else if(host)S.seats[0]={id:ME,name:myName(),bot:false};
-  winShown=-1;queue=[];gen++;busy=false;net=new Net(code,host&&!old);if(old&&host)net.host=true;
+  loadLog(code);winShown=-1;queue=[];gen++;busy=false;net=new Net(code,host&&!old);if(old&&host)net.host=true;
   if(location.hash.slice(1)!==code)location.hash=code;snap();afterShow();
   try{await net.start()}catch{say("Couldn't load the online part. Check your internet, then refresh.")}}
 function home(){if(net){net.stop();net=null}mode='home';if(location.hash)history.replaceState(null,'',location.href.split('#')[0]);
@@ -358,7 +369,8 @@ $('len').onchange=e=>{if(mode==='local')readLocal();const N=structuredClone(S);N
 $('bStart').onclick=()=>{if(mode==='local'){readLocal();S.fill=false;if(S.seats.filter(Boolean).length<2){$('lobN').textContent='Pick at least two players.';return}}startGame()};
 $('bSub').onclick=()=>{if(S.phase==='over')return again();const s=S.seats[S.turn];if(S.phase==='play'&&s&&!s.bot&&!isOn(s.id)){const N=structuredClone(S);N.seats[S.turn].bot=true;N.seats[S.turn].away=true;N.ev=null;commit(N)}};
 $('bAgain').onclick=()=>{$('dWin').close();if(S.phase==='over')again()};$('bWinX').onclick=()=>$('dWin').close();
-$('chat').onclick=e=>{const n=e.target.dataset.n;if(n===undefined||mode!=='online')return;const p=mySeat();if(p>=0){bubble(p,CHAT[n]);net.msg({t:'say',n:+n})}};
+$('chat').onclick=e=>{const n=e.target.dataset.n;if(n===undefined||mode!=='online')return;const p=mySeat();if(p>=0&&net.synced){addMsg(p,CHAT[n]);net.msg({t:'chat',x:CHAT[n]})}};
+$('fChat').onsubmit=e=>{e.preventDefault();const i=$('cIn'),x=i.value.trim(),p=mySeat();if(!x||p<0||!net?.synced||net.down)return;addMsg(p,x);net.msg({t:'chat',x});i.value='';i.focus()};
 $('bCopy').onclick=async()=>{const i=$('lnk');try{await navigator.clipboard.writeText(i.value)}catch{i.select();document.execCommand('copy')}$('bCopy').textContent='Copied';setTimeout(()=>$('bCopy').textContent='Copy',1500)};
 const inviteText=()=>`Fancy a game of Sent Packing? Tap to join: ${$('lnk').value}`;
 $('bShare').onclick=async()=>{if(navigator.share)try{await navigator.share({title:'Sent Packing',text:'Fancy a game of Sent Packing? Tap to join:',url:$('lnk').value})}catch{}else $('bCopy').click()};
