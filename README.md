@@ -1,3 +1,9 @@
+# Craig's Games
+
+The home page (`public/craigs-games/`) lists every game. Sent Packing and Noughts & Crosses are plain pages in `public/`. Quizcrafter is the Next.js app and starts at `/quizcrafter`.
+
+To add a game: put it in `public/<name>/index.html`, add the name to `next.config.ts`, and copy a box in `public/craigs-games/index.html`.
+
 # Quizcrafter
 
 A team quiz game the whole family plays on their phones. One person starts a game, everyone joins with a code, and AI writes fresh questions that never repeat.

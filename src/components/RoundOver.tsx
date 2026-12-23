@@ -130,7 +130,7 @@ export function RoundOver({ view, act }: { view: GameView; act: Act }) {
         ))}
 
       {ended && (
-        <Link href="/" className="btn btn-blue">
+        <Link href="/quizcrafter" className="btn btn-blue">
           Back to start
         </Link>
       )}

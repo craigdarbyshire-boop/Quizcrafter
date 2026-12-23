@@ -44,6 +44,11 @@ export default function Home() {
           </button>
         </form>
       </div>
+
+      {/* Craig's Games is a plain page outside Next's router, so this is a normal link. */}
+      <a href="/" className="text-sm font-semibold text-white/70 underline">
+        All of Craig&apos;s Games
+      </a>
     </div>
   );
 }
