@@ -1,6 +1,0 @@
-/* chat */
-const QUICK=['Ha!','Good shot!','Unlucky','Fore!','Hurry up'];$('quick').innerHTML=QUICK.map((c,i)=>`<button data-n="${i}">${c}</button>`).join('');let log=[],unread=0;const bub={};
-function drawLog(){const L=$('log');L.replaceChildren(...log.map(m=>{const e=document.createElement('p'),i=document.createElement('i'),b=document.createElement('b');i.style.background=COL[m.p];b.textContent=m.n;e.append(i,b,m.x);return e}));L.scrollTop=1e6}
-function addMsg(p,x){x=String(x||'').replace(/\s+/g,' ').trim().slice(0,140);if(!x||!S.seats[p])return;log.push({p,n:S.seats[p].name,x});log=log.slice(-60);store.set('chat.'+net.code,log);drawLog();bub[p]=x;clearTimeout(addMsg[p]);addMsg[p]=setTimeout(()=>{delete bub[p];chips()},4000);if(S.seats[p].id!==ME){tone(880,1180,.09,'sine',.1);if(!$('vChat').classList.contains('open')){unread++;badge()}}chips()}
-const badge=()=>{$('cN').hidden=!unread;$('cN').textContent=unread},say=x=>{const p=mySeat();if(p<0||!net?.synced)return false;addMsg(p,x);net.msg({t:'chat',x});return true};
-
