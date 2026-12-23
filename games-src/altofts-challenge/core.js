@@ -8,12 +8,12 @@ const BALLT=[{n:'Fast',v:15.6,sw:0,tn:0,ru:1.7,b:.66},{n:'In-swing',v:13.6,sw:1.
 /* fielders: [degrees from straight, metres from the bat] */
 const FIELDS=[{n:'Balanced',p:[[165,6.5],[96,18],[58,20],[20,22],[-20,22],[-60,20],[-98,18],[-46,34],[-148,21]]},{n:'Attacking',p:[[166,6],[157,7.4],[126,9],[94,14],[56,16],[18,18],[-18,18],[-62,15],[-104,12]]},{n:'Spread out',p:[[140,23],[96,28],[62,33],[20,38],[-20,38],[-58,33],[-98,28],[-145,22],[40,16]]},{n:'Off side',p:[[142,22],[112,17],[88,27],[72,17],[48,21],[34,35],[16,22],[-24,24],[-75,20]]},{n:'Leg side',p:[[-142,22],[-112,17],[-88,27],[-70,17],[-46,21],[-32,35],[-14,22],[26,24],[78,20]]}];
 const spot=([a,d])=>[Math.sin(a*RAD)*d,BATZ-Math.cos(a*RAD)*d];
-const fieldOf=i=>FIELDS[i].p.map(spot).concat([[.25,3.4],[.5,-12.6]]); /* last two: keeper, bowler */
+const fieldOf=(i,ty=0)=>FIELDS[i].p.map(spot).concat([[.3,BALLT[ty].ru>1.5?4.3:1.9],[.9,-12.6]]); /* last two: keeper, bowler */
 
 /* e is how far from the middle the bowler stopped the marker, -1 to 1 */
 function makeBall(ty,x,l,e,seed,k=1){const r=seeded(seed),T=BALLT[ty],a=Math.abs(e),pf=a<.13,bad=pf?0:a;return{ty,x:+clampN(x+(r()-.5)*2*bad*.95,-1.7,1.7).toFixed(3),l:+clampN(l+e*(pf?0:3)+(r()-.5)*bad*1.5,.4,11).toFixed(3),v:+(T.v*k*(pf?1.05:1-.12*a)).toFixed(3),sw:+(T.sw*(pf?1.15:1-.6*a)).toFixed(3),tn:+(T.tn*(pf?1.2:1-.6*a)).toFixed(3),pf}}
 /* where the ball is t seconds after release */
-const REL=[.45,2.35,-14.6];
+const REL=[.5,2.3,-14.75];
 function flight(d){const zb=-d.l,t1=(zb-REL[2])/d.v,vy=(.07-REL[1]+4.9*t1*t1)/t1,vd=vy-9.8*t1,up=Math.max(1.5,-vd*BALLT[d.ty].b),xv=(d.x-REL[0])/t1-d.sw*2/t1*.5,vz=d.v*.9;
   const at=t=>{if(t<=t1){const u=t/t1;return[REL[0]+(d.x-REL[0])*u+d.sw*2*u*(1-u)*.5,REL[1]+vy*t-4.9*t*t,REL[2]+d.v*t]}const s=t-t1;let y=.07+up*s-4.9*s*s,q=up;if(y<.07){const s2=s-q/4.9;y=Math.max(.07,.07+q*.5*s2-4.9*s2*s2)}return[d.x+(xv*.85+d.tn)*s,y,zb+vz*s]};
   const tc=d.l<-BATZ?(BATZ-REL[2])/d.v:t1+(BATZ+d.l)/vz,ts=d.l<=0?t1:t1+d.l/vz;return{at,t1,tc,ts}}
@@ -31,8 +31,10 @@ function contact(d,sh,rnd,help=1){if(!sh)return{q:'leave'};const w=help*(d.l<2.2
   return{q:nm,v:(25*Math.pow(q,1.25)+(rnd()-.5)*2)*(.3+.7*fit),el:(nm==='perfect'?2:nm==='good'?4+rnd()*4:6+rnd()*10+(1-fit)*8)*RAD,an}}
 /* everything that happens after the ball reaches the bat */
 function simulate(d,sh,field,seed,o={}){const rnd=seeded(seed),F=flight(d),c=contact(d,sh,rnd,o.help||1),out={q:c.q,runs:0,out:null,path:[],ev:[],f:-1,tf:0,end:0,wide:false,by:0},P=out.path;const put=(x,y,z)=>P.push(x,y,z);
-  if(c.v===undefined){const S=F.at(F.ts),hit=Math.abs(S[0])<.27&&S[1]<.98;out.t0=F.tc;for(let t=F.tc;;t+=STEP){const q=F.at(t);if(hit&&q[2]>=0){out.out='bowled';out.end=P.length/3*STEP;put(...q);const v=[(rnd()-.5)*3,1,2.5];for(let i=0;i<24;i++)put(q[0]+v[0]*i*STEP,Math.max(.07,q[1]+v[1]*i*STEP-4.9*(i*STEP)**2),v[2]*i*STEP);out.ev.push([out.end,'stumps']);out.f=-1;break}put(...q);if(q[2]>=3.2){out.f=9;out.tf=out.end=P.length/3*STEP;out.at=[q[0],q[2]];out.ev.push([out.end,'keeper']);break}}
-    if(!out.out&&Math.abs(F.at(F.tc)[0])>1.22){out.wide=true;out.runs=1}return out}
+  if(c.v===undefined){const S=F.at(F.ts),N=F.at(F.tc),kz=field[9][1]-.3,str=Math.abs(S[0])<.2&&S[1]<.86,leg=N[0]>-.36&&N[0]<.36&&N[1]<.78&&d.l>.5;let how=str?(leg&&d.x>-.4&&rnd()<.42?'lbw':'bowled'):leg&&rnd()<.5?'pad':sh&&sh.k===1&&d.v<11.2&&S[0]>-.5&&S[0]<1&&rnd()<.4?'stumped':'';out.t0=F.tc;
+    if(how==='lbw'||how==='pad'){const x0=N[0],y0=N[1];for(let i=0;i<150;i++){const t=i*STEP,u=Math.min(t,.7);put(x0+(how==='pad'?.8:.35)*u,Math.max(.07,y0+.6*t-4.9*t*t),BATZ-1.1*u)}out.ev.push([.02,'pad'],[.8,'look'],[1.3,how==='lbw'?'lbw':'notout']);out.f=-1;if(how==='lbw')out.out='lbw';out.end=1.6;return out}
+    for(let t=F.tc;;t+=STEP){const q=F.at(t);if(how==='bowled'&&q[2]>=0){out.out='bowled';out.end=P.length/3*STEP;put(...q);const v=[(rnd()-.5)*3,1,2.5];for(let i=0;i<24;i++)put(q[0]+v[0]*i*STEP,Math.max(.07,q[1]+v[1]*i*STEP-4.9*(i*STEP)**2),v[2]*i*STEP);out.ev.push([out.end,'stumps']);out.f=-1;break}put(...q);if(q[2]>=kz){out.f=9;out.tf=out.end=P.length/3*STEP;out.at=[q[0],q[2]];out.ev.push([out.end,'keeper']);if(how==='stumped'){out.out='stumped';out.end+=.26;out.ev.push([out.end,'stumps'])}break}}
+    if(!out.out&&Math.abs(N[0])>1.22){out.wide=true;out.runs=1}return out}
   out.t0=F.tc+clampN(sh.dt,-.05,.07);let[x,y,z]=F.at(out.t0);y=clampN(y,.25,1.9);const h=c.v*Math.cos(c.el);let vx=Math.sin(c.an)*h,vz=-Math.cos(c.an)*h,vy=c.v*Math.sin(c.el),b=0,roll=false,t=0;out.v=c.v;out.an=c.an;out.el=c.el;out.ev.push([0,'bat',c.v]);
   const B=[],fl=field;let carry=0,exit=-1;const x0=x,z0=z;
   for(let i=0;i<1100;i++){put(x,y,z);B.push(b);const sp=Math.hypot(vx,vz);if(Math.hypot(x-CX,z-CZ)>=ROPE){if(exit<0){exit=i;out.six=!b;}if(i>exit+42)break}
@@ -40,14 +42,17 @@ function simulate(d,sh,field,seed,o={}){const rnd=seeded(seed),F=flight(d),c=con
   out.carry=carry||Math.hypot(P[Math.max(0,exit)*3]-x0,P[Math.max(0,exit)*3+2]-z0);
   /* who gets there first? */
   const n=B.length;let best=null;fl.forEach((f,k)=>{const rt=k===9?.22:k===10?.5:.28,sp=k===9?5:5.1,rc=k===9?1.1:.85;for(let i=4;i<n;i++){if(exit>=0&&i>=exit)break;if(best&&i>=best.i)break;const hy=P[i*3+1];if(hy>2.45)continue;const D=Math.hypot(P[i*3]-f[0],P[i*3+2]-f[1]),T=i*STEP;if(D<=rc+Math.max(0,T-rt)*sp){const v=Math.hypot(P[i*3]-P[i*3-3],P[i*3+1]-P[i*3-2],P[i*3+2]-P[i*3-1])/STEP;if(T<rt+.05&&v>12&&rnd()<.45)continue;best={i,k,D,v,T};break}}});
-  if(best&&!B[best.i]&&P[best.i*3+1]>.12){const need=Math.max(0,best.D-1),p=clampN(1.1-best.v*.017-need*.035+(o.hands||0),.2,.985);
+  if(best){const run=best.D-1;out.dive=best.k<9&&run>1.4&&(best.v>9||!B[best.i])&&rnd()<.42}if(best&&!B[best.i]&&P[best.i*3+1]>.12){const need=Math.max(0,best.D-1),p=clampN(1.1-best.v*.017-need*.035+(o.hands||0),.2,.985);
     if(rnd()<p){out.out='caught';out.f=best.k;out.tf=best.T;out.at=[P[best.i*3],P[best.i*3+2]];out.end=best.T;out.ev.push([best.T,'catch']);P.length=(best.i+1)*3;return out}
     out.ev.push([best.T,'drop']);out.drop=true;out.f=best.k;const X=P[best.i*3],Z=P[best.i*3+2],Y=P[best.i*3+1];P.length=(best.i+1)*3;const wx=(rnd()-.5)*2.4,wz=(rnd()-.5)*2.4;for(let i=1;i<72;i++){const s=i*STEP,u=Math.min(s,.75);put(X+wx*u,Math.max(.07,Y-4.9*s*s),Z+wz*u)}out.tf=best.T+1.2;out.at=[X+wx*.75,Z+wz*.75]}
   else if(best){out.f=best.k;out.tf=best.T;out.at=[P[best.i*3],P[best.i*3+2]];P.length=(best.i+1)*3}
   else if(exit>=0){out.runs=out.six?6:4;out.tf=exit*STEP;out.end=out.tf+.6;out.at=[P[exit*3],P[exit*3+2]];out.ev.push([out.tf,out.six?'six':'four']);let m=9e9;fl.forEach((f,k)=>{if(k===9||k===10)return;const D=Math.hypot(f[0]-out.at[0],f[1]-out.at[1]);if(D<m){m=D;out.chase=k}});return out}
   else{let m=9e9;const X=P[n*3-3],Z=P[n*3-1];fl.forEach((f,k)=>{const D=Math.hypot(f[0]-X,f[1]-Z);if(D<m){m=D;out.f=k}});out.tf=n*STEP+m/6;out.at=[X,Z]}
-  const back=Math.min(Math.hypot(out.at[0],out.at[1]),Math.hypot(out.at[0],out.at[1]+PITCH)),tb=out.tf+.42+back/23;out.tb=tb;out.runs=c.q==='block'?0:clampN(Math.floor((tb-.42)/1.45),0,3);out.end=Math.max(tb,out.runs?.42+out.runs*1.45:0);out.ev.push([out.tf,'field']);return out}
+  const e0=Math.hypot(out.at[0],out.at[1]),e1=Math.hypot(out.at[0],out.at[1]+PITCH);out.endN=e1<e0;if(out.dive)out.tf+=0;const back=Math.min(e0,e1),tb=out.tf+.42+(out.dive?.3:0)+back/23;out.tb=tb;out.runs=c.q==='block'?0:clampN(Math.floor((tb-.42)/1.45),0,3);out.rs=Array.from({length:out.runs},(_,i)=>.34+i*1.45);out.end=Math.max(tb,out.runs?.42+out.runs*1.45:0);out.ev.push([out.tf,'field']);return out}
 
+/* one more run than is safe. t is seconds since the bat hit it */
+function chance(o,t){if(!o||o.out||o.wide||o.v===undefined||o.tb===undefined||o.runs>=3||o.ro||o.q==='block'&&o.f===10)return null;const go=Math.max(t+.08,.34+o.runs*1.45),fin=go+1.45,m=o.tb-fin;if(t>o.tb-.3)return null;return{go,fin,p:m>=0?0:clampN(.1-m*.95,0,.97)}}
+function runOn(o,t,rnd){const c=chance(o,t);if(!c)return null;o.rs=[...(o.rs||[]),c.go];if(rnd()<c.p){o.ro=true;o.out='run out';o.end=o.tb+.12;o.ev.push([o.tb+.05,'stumps']);if(c.fin<o.end+.2)o.rs[o.rs.length-1]=o.end+.25-1.45}else{o.runs++;o.end=Math.max(o.end,c.fin)}return o}
 /* computer players: level 1 easy, 2 good, 3 brilliant */
 const gauss=r=>(r()+r()+r()+r()-2)*1.73;
 function botBat(d,field,lv,rnd,o={}){const sd=[0,.13,.115,.075][lv],F=flight(d),x=Math.abs(F.at(F.tc)[0]);if(x>1.3&&rnd()<[0,.55,.8,.95][lv])return null;let best=null;const n=[0,1,2,3][lv],want=o.need||0,big=rnd()<(want>1.7?.8:[0,.25,.22,.4][lv]);for(let a=-150;a<=150;a+=15)for(const k of big?[0,1]:[0]){let s=0;for(let i=0;i<n;i++){const r=simulate(d,{dt:gauss(rnd)*sd,a,k},field,rnd()*1e9|0,o);s+=r.runs-(r.out?(want>1.6?3:6):0)}s=s/n+rnd()*[0,3,2,.6][lv];if(!best||s>best.s)best={s,a,k}}return{dt:gauss(rnd)*sd,a:best.a+gauss(rnd)*[0,32,20,8][lv],k:best.k}}
