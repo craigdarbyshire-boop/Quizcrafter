@@ -1,0 +1,6 @@
+const fs=require('fs');eval(fs.readFileSync('core.js','utf8').replace(/const /g,'var ')+fs.readFileSync('holes.js','utf8').replace(/const /g,'var '));
+const only=process.argv[2];let t0=Date.now();const pars=[];
+HOLES.forEach((c,ci)=>{pars.push([]);c.forEach((d,hi)=>{if(only&&only!==ci+'.'+hi)return;const H=buildHole(d),bad=[];if(!H.tee||!H.cup)bad.push('no tee/cup');if(H.dist[Math.floor(H.tee[1])][Math.floor(H.tee[0])]>=1e8)bad.push('unreachable(geo)');
+  const res=[],coins=new Set;let sims=0;for(let k=0;k<5;k++){const r=seeded(k*77+ci*9+hi);let x=H.tee[0],z=H.tee[1],n=0,T=r()*20,g=ci===2?5.2:9.8;while(n<12){const b=think(H,x,z,T,{g},r,60);sims++;const nz=.018+r()*.01;const s=shoot(H,x,z,b.a+(r()-.5)*2*nz*1.5,cl0(b.p+(r()-.5)*.05),T,{g});s.got.forEach(q=>coins.add(q));n++;T+=s.t+3;if(s.result==='in')break;if(s.result!=='stop'){n++;continue}x=s.x;z=s.z}res.push(n)}
+  res.sort((a,b)=>a-b);const par=Math.max(2,Math.min(5,res[2]+1+(res[2]===1&&(H.D>=9||H.mills.length+H.spins.length+H.slides.length+H.bumps.length>0||/w/.test(H.m.join(''))))));pars[ci].push(par);console.log(`${ci}.${hi} ${d.n.padEnd(18)} strokes ${res.join(' ')}  par ${par} ${H.W}x${H.D} ${bad.join()}`)})});
+fs.writeFileSync('pars.json',JSON.stringify(pars));console.log(JSON.stringify(pars),(Date.now()-t0)/1000+'s');
