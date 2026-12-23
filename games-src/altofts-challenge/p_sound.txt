@@ -1,5 +1,0 @@
-let snd=store.get('snd')!==false,ac;
-function tone(f,f2,d,type='sine',v=.2,at=0){if(!snd||!ac)return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}
-function hiss(d,v=.12,f=900){if(!snd||!ac)return;const n=ac.createBufferSource(),b=ac.createBuffer(1,ac.sampleRate*d|0,ac.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);n.buffer=b;const q=ac.createBiquadFilter(),g=ac.createGain();q.type='bandpass';q.frequency.value=f;g.gain.value=v;n.connect(q).connect(g).connect(ac.destination);n.start()}
-addEventListener('pointerdown',()=>{try{ac??=new(self.AudioContext||self.webkitAudioContext)();if(ac.state!=='running')ac.resume()}catch{}});
-const tune=(n,d=.09)=>n.forEach((f,i)=>tone(f,f,.18,'triangle',.18,i*d)),buzz=p=>{try{navigator.vibrate?.(p)}catch{}};

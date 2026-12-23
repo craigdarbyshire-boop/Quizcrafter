@@ -1,7 +1,7 @@
 import re,os,subprocess
 os.chdir('/home/claude/cricket');R=lambda f:open(f).read();subprocess.run(['python3','mk3d.py'],check=True)
-const="const COL=['#e23d4b','#f7b500','#2b5fd9','#16935a'],DK=['#9d1f2c','#b57f00','#183c96','#0b6039'],LT=['#ffd9dc','#fff0c2','#d5e1ff','#cdf0de'];\nconst cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lp=(a,b,k)=>a+(b-a)*k;\n"
-g=R('game_src.js').replace('//@@SOUND',R('p_sound.txt'))
+const="const cl=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),lp=(a,b,k)=>a+(b-a)*k;\n"
+g=R('game_src.js').replace('//@@SOUND',R('sound.txt'))
 h=R('page.html')
 for k,v in {'CONST':const,'CORE':R('core.js'),'F3D':R('field3d.js'),'GAME':g}.items():assert '@@'+k in h;h=h.replace('@@'+k,v,1)
 assert '@@' not in h.replace('//@@',''),'left over'
