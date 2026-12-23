@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<title>Craig's Games</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7b928">
+<meta name="description" content="Pick a game and play: Sent Packing, Quizcrafter and Noughts & Crosses.">
+<meta property="og:title" content="Craig's Games"><meta property="og:description" content="Pick a game off the shelf and play.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Figtree:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light;--wall:#f7b928;--ink:#2c1608;--wood:#7a4522;--wood2:#5a3018}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100dvh;background:var(--wall);color:var(--ink);font:500 17px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+header{padding:clamp(28px,6vw,60px) max(5vw,20px) 6px;text-align:center}
+h1,h2,.t{font-family:"Lilita One",Figtree,system-ui,sans-serif;font-weight:400;line-height:1;margin:0}
+h1{font-size:clamp(46px,12vw,92px)}
+header p{margin:10px 0 0;font-size:19px;font-weight:700}
+main{max-width:1180px;margin:auto;padding:26px max(4vw,16px) 60px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));column-gap:0;row-gap:46px}
+article{display:grid;grid-template-rows:auto auto 1fr}
+/* each box stands on a stretch of shelf; the stretches join up */
+.stand{padding:0 clamp(14px,2.4vw,30px);display:grid;align-items:end;border-bottom:20px solid var(--wood);box-shadow:0 8px 0 var(--wood2)}
+.box{display:block;position:relative;aspect-ratio:1/1.12;width:100%;max-width:320px;margin:0 auto;border-radius:5px;overflow:hidden;color:#fff;text-decoration:none;transform-origin:50% 100%;transition:transform .22s;box-shadow:inset 0 0 0 1px #ffffff30}
+.edge{position:relative;max-width:334px;width:100%;margin:0 auto;padding-right:14px;background:linear-gradient(90deg,transparent calc(100% - 15px),var(--s) calc(100% - 15px));border-radius:5px;clip-path:polygon(0 0,calc(100% - 14px) 0,100% 12px,100% 100%,0 100%);transition:transform .22s}
+a.box:focus-visible{outline:4px solid var(--ink);outline-offset:-6px}
+@media(hover:hover){.edge:hover{transform:translateY(-10px) rotate(-1.2deg)}}
+.info{padding:44px clamp(14px,2.4vw,30px) 0;display:grid;gap:10px;align-content:start;max-width:380px;margin:0 auto;width:100%}
+.info h2{font-size:28px}.info p{margin:0}
+.tags{display:flex;flex-wrap:wrap;gap:6px}.tags span{background:#fff3d0;border-radius:99px;padding:3px 12px;font-weight:700;font-size:14px}
+.tags .bad{background:#b3261e;color:#fff}
+.go{display:inline-block;justify-self:start;background:var(--ink);color:#fff;text-decoration:none;font-weight:800;border-radius:14px;padding:12px 26px;min-height:48px}
+.go:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media(max-width:640px){main{grid-template-columns:1fr 1fr;padding-inline:12px;row-gap:34px}.stand{padding:0 9px;border-bottom-width:15px}.info{padding:24px 9px 0;gap:8px}.info h2{font-size:22px}.info p{font-size:15px;line-height:1.4}.tags span{font-size:13px;padding:2px 9px}.go{justify-self:stretch;text-align:center}}
+/* covers */
+.sp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+.sp img+img{animation:fade 16s infinite;opacity:0}.sp img:nth-of-type(2){animation-delay:0s}.sp img:nth-of-type(3){animation-delay:4s}.sp img:nth-of-type(4){animation-delay:8s}
+@keyframes fade{0%,18%{opacity:0}23%,43%{opacity:1}48%,100%{opacity:0}}
+.sp .t{position:absolute;left:0;right:0;bottom:0;padding:44px 12px 18px;text-align:center;font-size:clamp(38px,5vw,50px);background:linear-gradient(transparent,#0a4b57e8 45%);text-shadow:0 3px 0 #06343d}
+.qc{background:radial-gradient(circle at 50% 42%,#2b3f9c,#0a1040 62%,#04071a)}
+.qc svg{position:absolute;inset:0;width:100%;height:100%}
+.qc .t{position:absolute;left:0;right:0;bottom:22px;text-align:center;font:800 clamp(27px,3.7vw,36px)/1 Figtree,system-ui,sans-serif;text-transform:uppercase;letter-spacing:-.02em}.qc .t b{color:#ffcf5c}
+.nc{background:#fdf6e6}.nc svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke-linecap:round}
+.nc .t{position:absolute;left:0;right:0;bottom:20px;text-align:center;color:#161b22;font-size:clamp(26px,3.5vw,34px)}
+.gap .edge{clip-path:none;background:none;padding:0;transform:none}.gap .box{border:4px dashed #b57c0c;box-shadow:none;display:grid;place-items:center;color:#7d5203;text-align:center;padding:24px;font-weight:700;border-bottom:0;border-radius:12px 12px 0 0;aspect-ratio:1/.8}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:640px){.sp .t{font-size:30px;padding-bottom:12px}.qc .t{font-size:20px;bottom:13px}.nc .t{font-size:18px;bottom:11px}.gap .box{aspect-ratio:1/1.12;padding:10px;font-size:15px}}
+</style></head><body>
+<header><h1>Craig's Games</h1><p>Pick one off the shelf.</p></header>
+<!-- To add a game: copy one <article>, change the link, cover, words and side colour (--s). -->
+<main>
+<article><div class="stand"><div class="edge" style="--s:#06343d"><a class="box sp" href="/sent-packing" tabindex="-1" aria-hidden="true"><img src="/craigs-games/seaside.jpg" alt=""><img src="/craigs-games/winter.jpg" alt=""><img src="/craigs-games/space.jpg" alt=""><img src="/craigs-games/dino.jpg" alt=""><span class="t">Sent Packing</span></a></div></div>
+<div class="info"><h2>Sent Packing</h2><div class="tags"><span>1 to 4 players</span><span>Online or one device</span></div><p>Pop the dice, race home and send your mates back to the start. Four 3D worlds to play in.</p><a class="go" href="/sent-packing" aria-label="Play Sent Packing">Play</a></div></article>
+
+<article><div class="stand"><div class="edge" style="--s:#02030d"><a class="box qc" href="/quizcrafter" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 300 336"><g fill="none" stroke="#ffcf5c" stroke-opacity=".28" stroke-width="2"><circle cx="150" cy="138" r="88"/><circle cx="150" cy="138" r="112"/><circle cx="150" cy="138" r="138"/></g><text x="150" y="206" text-anchor="middle" font-family="Figtree,sans-serif" font-weight="800" font-size="190" fill="#ffcf5c">?</text><g font-family="Figtree,sans-serif" font-weight="800" font-size="24" text-anchor="middle" fill="#fff"><rect x="26" y="56" width="46" height="46" rx="12" fill="#e23d4b"/><text x="49" y="88">A</text><rect x="228" y="56" width="46" height="46" rx="12" fill="#2b7fe0"/><text x="251" y="88">B</text><rect x="26" y="186" width="46" height="46" rx="12" fill="#16935a"/><text x="49" y="218">C</text><rect x="228" y="186" width="46" height="46" rx="12" fill="#a24bd0"/><text x="251" y="218">D</text></g></svg><span class="t">Quiz<b>crafter</b></span></a></div></div>
+<div class="info"><h2>Quizcrafter</h2><div class="tags"><span>Up to 10 players</span><span>Everyone on their own phone</span><span class="bad" id="qBad" hidden>Not working right now</span></div><p>Pick your own category and beat the clock. Fresh questions every game.</p><a class="go" href="/quizcrafter" aria-label="Play Quizcrafter">Play</a></div></article>
+
+<article><div class="stand"><div class="edge" style="--s:#c9b98f"><a class="box nc" href="/noughts-and-crosses" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 300 336"><g stroke="#161b22" stroke-width="7"><path d="M114 36Q117 140 113 250M187 34Q183 150 188 252M42 108Q150 104 260 109M40 181Q160 185 262 180"/></g><g stroke="#d2452d" stroke-width="13"><path d="M58 52L96 92M97 51L57 93M131 126L170 165M170 125L131 166M205 199L244 238M244 198L204 239"/></g><g stroke="#0e7c86" stroke-width="13"><circle cx="150" cy="72" r="21"/><circle cx="77" cy="145" r="21"/><circle cx="224" cy="72" r="21"/></g></svg><span class="t">Noughts &amp; Crosses</span></a></div></div>
+<div class="info"><h2>Noughts &amp; Crosses</h2><div class="tags"><span>2 players</span><span>One device</span></div><p>The classic. Pass it back and forth, and it keeps the score.</p><a class="go" href="/noughts-and-crosses" aria-label="Play Noughts and Crosses">Play</a></div></article>
+
+<article class="gap"><div class="stand"><div class="edge"><div class="box">Room for the next game</div></div></div></article>
+</main>
+<script>
+/* Quizcrafter needs its database. A made-up code should give "not found"; a server error means it's down. */
+fetch('/api/games/ZZZZ').then(r=>{document.getElementById('qBad').hidden=r.status<500}).catch(()=>{});
+</script>
+</body></html>
