@@ -101,7 +101,10 @@ function feed(m){log.push(m);log=log.slice(-40);drawLog()}
 function drawLog(){for(const L of[$('log'),$('lobLog')]){L.replaceChildren(...log.map(m=>{const e=document.createElement('p');if(m.sys){e.className=m.ok?'ok':'sys';e.textContent=m.x}else{const b=document.createElement('b');b.textContent=m.n;b.style.color=COL[m.p];e.append(b,' '+m.x)}return e}));L.scrollTop=1e6}}
 const say=t=>{$('note').textContent=t};
 function sendText(x){x=x.replace(/\s+/g,' ').trim().slice(0,60);const p=mySeat();if(!x||p<0||!net?.synced)return;const g=S.phase==='draw'&&p!==S.d,knows=S.got.some(q=>q[0]===p);net.msg({t:'say',x,n:S.turn,g:g&&!knows?1:0,h:g&&knows?1:0});heard(p,x,g&&!knows,g&&knows)}
-function heard(p,x,g,hid){const m=mySeat();if(hid&&S.phase==='draw'&&m!==S.d&&!S.got.some(q=>q[0]===m))return;if(g){const r=judge(p,x);if(r===2)return;if(r===1&&online())net.msg({t:'close',to:S.seats[p].id,n:S.turn});if(drawing()&&r===1){feed({p,n:nm(p),x:x+' (so close)'});return}}feed({p,n:nm(p),x});if(p!==m)tone(620,760,.05,'sine',.06)}
+/* A guess is only ever shown to others after the drawer's phone has checked it is wrong. Right answers and near misses never go in the chat */
+function heard(p,x,g,hid){const m=mySeat();if(hid&&S.phase==='draw'&&m!==S.d&&!S.got.some(q=>q[0]===m))return;
+  if(g){if(!drawing()){if(p===m)feed({p,n:nm(p),x});return}const had=S.got.some(q=>q[0]===p),near=mark(x,secret),r=judge(p,x);if(r===2)return;if(had){feed({p,n:nm(p),x});return}if(near){feed({p,n:nm(p),x:x+' (so close)'});if(online())net.msg({t:'close',to:S.seats[p].id,p,n:S.turn});return}if(online())net.msg({t:'miss',p,x,n:S.turn})}
+  feed({p,n:nm(p),x});if(p!==m)tone(620,760,.05,'sine',.06)}
 
 /* ---------- online play: scrambled messages through public relays ---------- */
 //@@NET
@@ -124,7 +127,7 @@ class Net{
       if(mess){const g=L.findIndex(q=>!q),ok=g<0?L:L.slice(0,g);if(o.n===S.turn&&['draw','reveal'].includes(S.phase))big.set(ok);if(g>=0)this.need()}if(n&&S.phase!=='draw'){saveInk();galK='';show()}}
     if(o.t==='need'&&o.sd===S.seed&&Array.isArray(o.l)&&p>=0)for(const q of o.l.slice(0,24)){if(!Array.isArray(q))continue;const[n,f]=q,L=inks[n];if(!L||!isInt(f,0,20000)||L.length<=f)continue;const mineD=(S.phase==='draw'&&n===S.turn)?drawing():S.hist.find(h=>h.n===n)?.d===mySeat()||(boss()&&!isOn(S.seats[S.hist.find(h=>h.n===n)?.d]?.id));if(!mineD)continue;const r=L.slice(f).filter(Boolean);for(let i=0;i<r.length;i+=120)this.msg({t:'ink',re:1,sd:S.seed,n,o:r.slice(i,i+120)})}
     if(o.t==='say'&&typeof o.x==='string'&&p>=0)heard(p,o.x.slice(0,60),o.g===1&&o.n===S.turn&&S.phase==='draw',o.h===1);
-    if(o.t==='close'&&o.to===ME&&o.n===S.turn&&S.phase==='draw'){toast('So close!');tone(500,700,.15,'triangle',.15)}
+    if(['close','miss'].includes(o.t)&&p>=0&&p===S.d&&o.n===S.turn&&S.phase==='draw'&&S.seats[o.p]){if(o.t==='miss'){if(typeof o.x==='string'&&o.p!==mySeat()){feed({p:o.p,n:nm(o.p),x:o.x.slice(0,60)});tone(620,760,.05,'sine',.06)}}else if(o.to===ME){toast('So close!');tone(500,700,.15,'triangle',.15)}else feed({sys:1,x:nm(o.p)+' is very close'})}
     if(o.t==='vote'&&boss()&&p>=0&&S.phase==='vote'&&S.hist.some(h=>h.n===o.v&&h.d!==p))edit(N=>N.votes[p]=o.v);
     if(o.t==='face'&&p>=0&&writer()&&okFace(o.f)&&S.phase==='lobby')edit(N=>N.seats[p].f=o.f)}
   tick(){const now=Date.now(),up=this.cs.some(c=>c.ok);if(up)this.lastUp=now;this.down=this.synced&&now-(this.lastUp||now)>4000;if(!this.synced&&this.host&&up){this.synced=true;this.state();show()}
