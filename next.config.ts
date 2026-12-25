@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 
 // Craig's Games: the home page and the stand-alone games are plain pages in /public.
 // To add one, put it in public/<name>/index.html, add its name here, and add a box in public/craigs-games/index.html.
-const standalone = ["doodle-dash", "altofts-challenge", "barmy-golf", "sent-packing", "noughts-and-crosses"];
+const standalone = ["barmy-battles", "doodle-dash", "altofts-challenge", "barmy-golf", "sent-packing", "noughts-and-crosses"];
 
 const nextConfig: NextConfig = {
   async redirects() {
