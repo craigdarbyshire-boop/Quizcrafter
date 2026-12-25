@@ -1,0 +1,28 @@
+let snd=store.get('snd')!==false,ac,out,mute=false;
+const live=()=>snd&&ac&&!mute;
+function tone(f,f2,d,type='sine',v=.2,at=0){if(!live())return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.02)}
+let nb;function hiss(d,v=.12,f=900,f2=f,q=1,type='bandpass',at=0){if(!live())return;if(!nb){nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const a=nb.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1}const t=ac.currentTime+at,n=ac.createBufferSource();n.buffer=nb;n.loop=true;const b=ac.createBiquadFilter(),g=ac.createGain();b.type=type;b.Q.value=q;b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);n.connect(b).connect(g).connect(out);n.start(t,Math.random());n.stop(t+d+.02)}
+/* a silly voice: a buzzy note pushed through a mouth shape */
+function voice(f,f2,d,m1=700,m2=1200,v=.25,at=0){if(!live())return;const t=ac.currentTime+at,o=ac.createOscillator(),g=ac.createGain();o.type='sawtooth';o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+d);for(const[m,q]of[[m1,1],[m2,.6]]){const b=ac.createBiquadFilter(),h=ac.createGain();b.type='bandpass';b.frequency.setValueAtTime(m,t);b.frequency.linearRampToValueAtTime(m*.75,t+d);b.Q.value=7;h.gain.value=q*2.2;o.connect(b).connect(h).connect(g)}g.connect(out);o.start(t);o.stop(t+d+.02)}
+const wake=()=>{try{if(!ac){ac=new(self.AudioContext||self.webkitAudioContext)();const c=ac.createDynamicsCompressor();c.threshold.value=-16;c.ratio.value=6;out=ac.createGain();out.gain.value=.9;out.connect(c).connect(ac.destination)}if(ac.state!=='running')ac.resume()}catch{}};addEventListener('pointerdown',wake);addEventListener('touchend',wake);
+const tune=(n,d=.09,v=.16)=>n.forEach((f,i)=>tone(f,f,.2,'triangle',v,i*d)),buzz=p=>{try{navigator.vibrate?.(p)}catch{}};
+const PITCH=[170,330,115,150,140,125,190,420];
+function sfx(n,o={}){const r=Math.random;switch(n){
+ case'boom':{const b=o.big||1,s=o.k==='bit'||o.k==='gull';hiss(s?.3:.9*b,s?.3:.7,s?900:1400,s?120:45,.6,'lowpass');tone(s?170:120,s?50:26,s?.22:.6*b,'sine',s?.35:.8);if(!s){hiss(.09,.5,3200,900,.5);buzz(35*b|0)}if(o.k==='goose')sfx('honk');break}
+ case'splash':hiss(.75*(o.big||1),.42,1500,380,.7);hiss(.35,.2,4200,1800,.6,'bandpass',.04);for(let i=0;i<4;i++)tone(300+r()*300,900+r()*500,.09,'sine',.1,.3+i*.09);break;
+ case'throw':o.w===5?(voice(160,190,.35,400,900,.4),hiss(.8,.2,300,700)):hiss(.32,.22,500,1900,1.2);break;
+ case'boing':tone(130,520,.16,'triangle',.4);tone(520,190,.3,'triangle',.3,.14);break;
+ case'ow':{const f=PITCH[o.k]??170,j=.9+r()*.25;voice(f*1.7*j,f*.9*j,.3,850,1350,.42);break}
+ case'honk':voice(300,250,.16,900,1500,.5);voice(340,240,.24,950,1500,.5,.2);break;
+ case'gulls':for(let i=0;i<4;i++)voice(900+r()*200,620,.22,1500,2600,.22,i*.2+r()*.1);break;
+ case'brolly':hiss(.13,.35,700,2400,.8);break;case'ping':tone(1300,1900,.3,'triangle',.3);tone(2100,2100,.2,'sine',.15);break;
+ case'split':for(let i=0;i<5;i++)tone(500+i*90,900+i*90,.06,'square',.06,i*.03);break;
+ case'suck':hiss(2,.4,260,2600,2.4);tone(90,420,2,'sawtooth',.09);break;case'tock':tone(210,150,.08,'triangle',.4);break;
+ case'bonk':tone(420,160,.14,'square',.14);tone(180,90,.16,'sine',.4);break;case'thud':tone(120,55,.13,'sine',.45);hiss(.08,.15,500,200);break;
+ case'kick':tone(200,50,.22,'sine',.7);hiss(.12,.4,1800,400);break;case'whiff':hiss(.28,.25,1400,300,1.5);break;
+ case'pick':tune([523,659,784,1047],.06,.2);break;case'piano':[55,58.3,82,87,110,131,155,247,262,370].forEach((f,i)=>{tone(f,f*.995,1.5,'triangle',.16,r()*.05);tone(f*2,f*2,.8,'sine',.06,.02)});break;
+ case'bye':if(o.n===0){hiss(1.5,.35,300,3200,1.2)}else if(o.n===1){for(let i=0;i<16;i++)voice(190+r()*160,130+r()*90,.09,420,900,.28,.6+i*.07)}else for(let i=0;i<3;i++)voice(950,640,.2,1500,2600,.25,i*.3);break;
+ case'pop':hiss(.4,.35,2600,300);for(let i=0;i<10;i++)hiss(.05,.12,5000,3000,2,'bandpass',.15+r()*.6);break;
+ case'rise':hiss(1.4,.3,200,700,.8);tune([196,185,175,165],.2,.16);break;case'drop':tone(1200,420,.9,'sine',.12);break;
+ case'tick':tone(880,880,.05,'square',.05);break;case'lock':tone(300,300,.06,'square',.12);tone(600,600,.12,'triangle',.25,.06);break;case'tap':tone(520,640,.05,'triangle',.14);break;
+ case'go':voice(300,450,.25,500,1200,.3);tune([392,523,659],.09,.2);break;case'win':tune([523,659,784,1047,784,1047,1319],.12,.24);break;case'lose':tune([392,370,349,330],.2,.2);break}}
