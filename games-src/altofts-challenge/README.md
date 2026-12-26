@@ -5,7 +5,8 @@ Solo game: 18 balls, 4 wickets, a new bowler each over. One page, built by `buil
 
 - `core.js`: ball flight, shots, fielding, computer bowling (no drawing). `bal.js` simulates matches to check the balance.
 - `world.js` and `ground.js`: the pitch, crowd, sky and the real Altofts ground (built from Craig's photo, 23 Dec 2026).
-- `people.js`: jointed players. `play.js`: bowling, batting, fielding, replays and cameras.
+- `people.js`: jointed players. `play.js`: bowling, fielding, replays and cameras.
+- `stroke.js`: the batting. For every ball it works out where he stands and how he holds the bat so its middle is exactly on the ball at contact, then a swing through that point. It runs on the ball's own clock, so slow motion can't pull bat and ball apart. `probe()` in `play.js` measures the gap for tests.
 - `sound.txt`: all sounds are made in code.
 - `game_src.js`: the challenge, leaderboard and player list (`CLUB`).
 
