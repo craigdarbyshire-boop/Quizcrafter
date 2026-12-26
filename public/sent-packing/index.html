@@ -76,6 +76,7 @@ dialog h2{font-size:30px;margin-bottom:10px}dialog li{margin-bottom:8px}dialog u
 .tk{width:52px;height:52px;min-height:0;padding:0;border-radius:50%;overflow:hidden;background-size:cover;border:3px solid var(--c);box-shadow:none}.tk:disabled{opacity:1}button.tk:not(:disabled){box-shadow:0 3px 0 #0003}
 #toast{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);opacity:0;font:400 clamp(34px,10vw,64px)/1 "Lilita One",sans-serif;color:#fff;-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;text-align:center;pointer-events:none;z-index:6;width:94vw}
 #toast.on{animation:toast 1.3s ease-out}@keyframes toast{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}28%,72%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-80%) scale(.95)}}
+#dip{position:fixed;inset:0;background:#06343d;opacity:0;pointer-events:none;transition:opacity .45s ease-out}#dip.on{opacity:1;transition:opacity .2s ease-in}
 #cine{position:fixed;inset:0;z-index:20;color:#fff;text-align:center;cursor:pointer;display:grid;grid-template-rows:auto auto 1fr auto;justify-items:center}
 #cine::before,#cine::after{content:"";position:absolute;left:0;right:0;height:max(14%,112px);background:#06343d;z-index:-1}#cine::before{top:0}#cine::after{bottom:0;height:max(12%,88px)}
 #cine h2{font-size:clamp(26px,7vw,46px);padding:24px 16px 4px;max-width:900px;overflow-wrap:anywhere}#cine p{margin:0;font-weight:700}#cine button{color:var(--ink);grid-row:4;margin-bottom:22px}
@@ -97,7 +98,7 @@ dialog h2{font-size:30px;margin-bottom:10px}dialog li{margin-bottom:8px}dialog u
 #clip h2{font-size:clamp(24px,7vw,40px);overflow-wrap:anywhere;max-width:720px}#clip p{margin:0;font-weight:700}#clip button{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
-<canvas id="gl" hidden aria-label="3D game board"></canvas>
+<canvas id="gl" hidden aria-label="3D game board"></canvas><div id="dip" aria-hidden="true"></div>
 <div id="toast" aria-hidden="true"></div>
 <main id="app">
 <header><h1>Sent Packing</h1><button id="bChat" hidden>Chat<em id="cN" hidden></em></button><button id="bMenu">Menu</button><button id="bQuit" hidden>Leave</button></header>
@@ -560,7 +561,7 @@ function sync(N){state=N;for(let p=0;p<4;p++){const k=kind(N,p);if(toks[p]?.leng
 /* animation helpers: a timer finishes each one even if the tab is asleep */
 const tws=new Set;
 const tw=(ms,f)=>new Promise(res=>{if(calm)ms=Math.min(ms,1);const o={t0:performance.now(),ms,f,end(){if(!tws.delete(o))return;clearTimeout(o.to);f(1);res()}};o.to=setTimeout(o.end,ms+40);tws.add(o)});
-const cancel=()=>{for(const o of[...tws])o.end();cine=null;rig.mode='home';tools.forEach(o=>o.visible=false)};
+const cancel=()=>{for(const o of[...tws])o.end();if(rig.mode==='cine')rig.jump=true;cine=null;rig.mode='home';tools.forEach(o=>o.visible=false)};
 let clock=0,last=0,cine=null,cineB=0,dirty=5,fps=[],level=0,dead=false,pops=false,turnP=-1,hiL=[],arrows=[],goals=[],follow=opt.follow,seat=-1,ins={t:0,b:0,l:0};
 function redraw(){dirty=6}
 
@@ -574,7 +575,7 @@ async function hop(p,i,s,onLand){const o=toks[p][i],a=o.position.clone(),b=spot3
   await tw(far>1.4?520:235,k=>{o.position.lerpVectors(a,b,k);o.position.y=lp(a.y,b.y,k)+Math.sin(k*Math.PI)*(far>1.4?1.5:.5);o.rotation.y=lp(r0,r1,Math.min(1,k*2));const q=Math.sin(k*Math.PI);o.scale.set(1-q*.1,1+q*.2,1-q*.1)});onLand?.();burst(b,far>1.4?14:5,K.dust,1.3,{size:.045,life:.4});tw(130,k=>{const q=Math.sin(k*Math.PI)*.22;o.scale.set(1+q*.6,1-q,1+q*.6)});await tw(45,()=>{})}
 const outSpot=(p,s)=>{const c=cell(p,s),m=c%7,[x,z]=xz(5.5,c+(m===0?1.6:m===1?.6:m===6?-.6:0));return V3(x,.02,z)};
 function aside(p,i,s){const o=toks[p][i],a=o.position.clone(),b=outSpot(p,s);return tw(330,k=>{o.position.lerpVectors(a,b,k);o.position.y=lp(a.y,b.y,k)+Math.sin(k*Math.PI)*.8})}
-async function roll(n){if(follow&&!calm)rig.mode='dice';const q=dq(n,.5+(Math.random()-.5)*.9),ax=V3(Math.random()-.5,.3,Math.random()-.5).normalize(),sq=new T.Quaternion,x0=(Math.random()-.5)*.5,z0=(Math.random()-.5)*.5;
+async function roll(n){const q=dq(n,.5+(Math.random()-.5)*.9),ax=V3(Math.random()-.5,.3,Math.random()-.5).normalize(),sq=new T.Quaternion,x0=(Math.random()-.5)*.5,z0=(Math.random()-.5)*.5;
   await tw(110,k=>dome.scale.set(1+k*.05,1.02-k*.2,1+k*.05));
   await tw(850,k=>{const e=1-(1-k)**2;dieM.quaternion.copy(sq.setFromAxisAngle(ax,(1-e)*19)).multiply(q);const b=Math.abs(Math.cos(k*Math.PI*2.6))*(1-k),w=Math.sin(k*Math.PI);dieG.position.set(x0*w*(k<.5?1:1),BY+.61+Math.sin(Math.min(1,k*2.4)*Math.PI)*.0+b*.0+w*.12*Math.abs(Math.sin(k*13)),z0*w);const d=Math.exp(-k*9)*Math.cos(k*34)*.14;dome.scale.set(1-d*.4,1.02+d,1-d*.4)});await tw(calm?1:330,()=>{});rig.mode='home'}
 
@@ -618,22 +619,27 @@ function startCine(n,a,ai,b,bi,cellS){const L=buildTools(),V=toks[b][bi],A=toks[
      const sk=sg(t,1450,1650);show(L.stamp,sk>0);L.stamp.position.set(0,.36,lp(2.6,.475,ei(sk)));L.stamp.rotation.z=.14;L.stamp.scale.setScalar(lp(2.4,1,ei(sk)));
      if(t<1050){V.position.copy(Vs);V.position.y+=lp(0,1.7,Math.sin(u*Math.PI/2))*(1-dn)+dn*.1;V.scale.set(1,lp(1,.45,dn),1)}V.visible=t<1050||op>0;if(op>0){V.position.copy(H).setY(H.y+.25+Math.sin(op*Math.PI*.5)*.55);V.scale.setScalar(.95);V.rotation.set(0,yaw,Math.sin(t/90)*.14);at(t,2850,()=>burst(tmp.copy(H).setY(1.2),18,COL,3,{size:.06,life:.7}))}
      A.position.copy(pt(-1.45+Math.sin(sg(t,1950,2300)*Math.PI)*.7,0));A.position.y+=Math.abs(Math.sin(t/140))*.2;at(t,1050,()=>{rig.shake=.12});at(t,1650,()=>{rig.shake=.25;burst(pt(0,.5),12,['#fff3d6','#e23d4b'],2.6,{size:.06,life:.5})});at(t,2620,()=>{rig.shake=.2;burst(H,18,K.dust,2.4,{size:.09,life:.6})})}];
-  rig.mode='cine';const t0=performance.now();cineB=b;cine={f:()=>F[n](performance.now()-t0),at:t=>F[n](t),stop(){cine=null;strings.concat(birds).forEach(o=>o.visible=true);lamps.forEach(l=>l(glow));huts.forEach(h=>h.g.visible=true);talls.forEach(o=>o[0].visible=true);toks.forEach((l,p)=>l.forEach(o=>o.visible=state.phase==='lobby'||!!state.seats[p]));tools.forEach(o=>o.visible=false);hut.rotation.z=0;V.visible=A.visible=true;V.scale.setScalar(1);V.position.copy(H);restFace(V,b,-1);A.position.copy(aHome);A.rotation.set(0,aRot,0);rig.mode='home';redraw()}};return cine}
+  rig.mode='cine';rig.jump=true;const t0=performance.now();cineB=b;cine={f:()=>F[n](performance.now()-t0),at:t=>F[n](t),stop(){cine=null;strings.concat(birds).forEach(o=>o.visible=true);lamps.forEach(l=>l(glow));huts.forEach(h=>h.g.visible=true);talls.forEach(o=>o[0].visible=true);toks.forEach((l,p)=>l.forEach(o=>o.visible=state.phase==='lobby'||!!state.seats[p]));tools.forEach(o=>o.visible=false);hut.rotation.z=0;V.visible=A.visible=true;V.scale.setScalar(1);V.position.copy(H);restFace(V,b,-1);A.position.copy(aHome);A.rotation.set(0,aRot,0);rig.mode='home';rig.jump=true;redraw()}};return cine}
 
-/* camera */
-const rig={mode:'home',o:null,c:null,shake:0,x:0,y:0,z:0,dist:40,yaw:0,pitch:.9,ox:0,oy:0},usr={yaw:0,pitch:0,z:1},cur={};
+/* camera. What the game does by itself is one very slow, gentle glide; your own dragging and pinching answer straight away */
+const SLOW=3.4;const rig={mode:'home',o:null,c:null,shake:0,x:0,y:0,z:0,dist:40,yaw:0,pitch:.9,ox:0,oy:0,s:{},hurry:0,u:{yaw:0,pitch:0,z:1}},usr={yaw:0,pitch:0,z:1},cur={};
+/* a soft spring: starts gently, never overshoots, gets there in about T seconds */
+function glide(q,to,T,dt){const s=rig.s[q]??={v:to,u:0},w=2/T,x=w*dt,e=1/(1+x+.48*x*x+.235*x*x*x),c=s.v-to,m=(s.u+w*c)*dt;s.u=(s.u-w*m)*e;return s.v=to+(c+m)*e}
 let size=[0,0];
-function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight,pr=Math.min(devicePixelRatio||1,[2,1.4,1][level]);if(size[0]===w&&size[1]===h&&size[2]===pr)return;size=[w,h,pr];R.setPixelRatio(pr);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?46:38;cam.updateProjectionMatrix();redraw()}
+function resize(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight,pr=Math.min(devicePixelRatio||1,[2,1.4,1][level]);if(size[0]===w&&size[1]===h&&size[2]===pr)return;rig.hurry=Math.max(rig.hurry,.8);size=[w,h,pr];R.setPixelRatio(pr);R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?46:38;cam.updateProjectionMatrix();redraw()}
 function camera(dt,t){const[w,h]=size,f=Math.tan(cam.fov*Math.PI/360),fw=Math.max(200,w-ins.l),fh=Math.max(180,h-ins.t-ins.b),bp=.94;const fit=(hw,hh)=>h/2/f/Math.min(fw/(2*hw),fh/(2*hh));
-  const base=fit(6.6,6.15),y0=seat<0?0:-seat*Math.PI/2+Math.PI/2*3;let g;
-  if(rig.mode==='cine'&&rig.c){g={...rig.c};if(w<h)g.dist*=1.25}
-  else if(rig.mode==='follow'&&rig.o){const p=rig.o.position;g={x:p.x*.75,y:.6,z:p.z*.75,dist:base*.6,yaw:y0+usr.yaw,pitch:.8+usr.pitch}}
-  else if(rig.mode==='dice')g={x:0,y:.6,z:0,dist:base*.5,yaw:y0+usr.yaw,pitch:.95+usr.pitch};
-  else if(rig.mode==='win'){const p=huts[rig.p].g.position;g={x:p.x*.55,y:1,z:p.z*.55,dist:base*.52,yaw:Math.atan2(-p.x,-p.z)+Math.sin(t*.25)*.8,pitch:.5}}
-  else g={x:0,y:0,z:.25,dist:base*usr.z,yaw:y0+usr.yaw+(rig.idle&&!calm?Math.sin(t*.12)*.35:0),pitch:cl(bp+usr.pitch+(rig.idle?-.2:0),.2,1.45)};
-  g.dist=Math.max(4,g.dist);g.pitch=cl(g.pitch,.15,1.5);const k=calm?1:1-Math.exp(-dt*(rig.mode==='cine'?7:4)),snapK=rig.jump?1:k;rig.jump=false;
-  rig.yaw+=Math.atan2(Math.sin(g.yaw-rig.yaw),Math.cos(g.yaw-rig.yaw))*snapK;for(const q of['x','y','z','dist','pitch'])rig[q]+=(g[q]-rig[q])*snapK;
-  const cn=rig.mode==='cine',tx=cn?0:ins.l/2,ty=cn?h*.02:(ins.t-ins.b)/2;rig.ox+=(tx-rig.ox)*snapK;rig.oy+=(ty-rig.oy)*snapK;rig.shake*=Math.exp(-dt*7);const s=calm?0:rig.shake;
+  const base=fit(6.6,6.15),y0=seat<0?0:-seat*Math.PI/2+Math.PI/2*3,cut=rig.jump||calm;rig.jump=false;
+  if(rig.mode==='cine'&&rig.c){/* a send-off scene: cut straight to it, then keep up with the piece but hardly zoom */const g=rig.c,k=cut?1:1-Math.exp(-dt*7),k2=cut?1:1-Math.exp(-dt*1.6);rig.s={};
+    for(const q of['x','y','z'])rig[q]+=(g[q]-rig[q])*k;rig.dist+=(g.dist*(w<h?1.25:1)-rig.dist)*k2;rig.pitch+=(cl(g.pitch,.15,1.5)-rig.pitch)*k2;rig.yaw=cut?g.yaw:rig.yaw+Math.atan2(Math.sin(g.yaw-rig.yaw),Math.cos(g.yaw-rig.yaw))*k;rig.ox+=(0-rig.ox)*k;rig.oy+=(h*.02-rig.oy)*k}
+  else{if(cut)rig.s={};rig.hurry=Math.max(0,rig.hurry-dt);const uk=calm?1:1-Math.exp(-dt*13);for(const q in usr)rig.u[q]+=(usr[q]-rig.u[q])*uk;
+    let g={x:0,y:0,z:.25,k:1,yaw:y0+(rig.idle&&!calm?Math.sin(t*.12)*.35:0),pitch:cl(bp+(rig.idle?-.2:0),.2,1.45)},T=SLOW;
+    /* the whole board stays in view. It leans a touch towards whoever is moving, and further only if you've pinched in yourself */
+    if(rig.mode==='follow'&&rig.o){const p=rig.o.position,m=Math.max(.12,1-(6.6*usr.z-1.7)/5.5);g.x=p.x*m;g.z=lp(.25,p.z,m);g.k=.94;T=lp(SLOW,.6,cl((1-usr.z)/.4,0,1))}
+    else if(rig.mode==='win'){const p=huts[rig.p].g.position;g={x:p.x*.5,y:.8,z:p.z*.5,k:.66,yaw:Math.atan2(-p.x,-p.z)+Math.sin(t*.25)*.5,pitch:.56}}
+    if(rig.idle!==rig.was){rig.was=rig.idle;rig.settle=2.5}rig.settle=Math.max(0,(rig.settle||0)-dt);if(rig.settle)T=Math.min(T,1.5);
+    /* turning the phone or resizing the window is the one time it moves quickly */const Tb=rig.hurry?.3:Math.min(T,2),yv=rig.s.yaw?.v??g.yaw;
+    rig.x=glide('x',g.x,T,dt);rig.y=glide('y',g.y,T,dt);rig.z=glide('z',g.z,T,dt);rig.yaw=glide('yaw',yv+Math.atan2(Math.sin(g.yaw-yv),Math.cos(g.yaw-yv)),T,dt)+rig.u.yaw;rig.pitch=cl(glide('pitch',g.pitch,T,dt)+rig.u.pitch,.15,1.5);rig.dist=Math.max(4,glide('base',base,Tb,dt)*glide('k',g.k,Math.max(T,rig.settle?1.5:SLOW),dt)*rig.u.z);rig.ox=glide('ox',ins.l/2,Tb,dt);rig.oy=glide('oy',(ins.t-ins.b)/2,Tb,dt)}
+  rig.shake*=Math.exp(-dt*7);const s=calm?0:rig.shake;
   cam.position.set(rig.x+Math.sin(rig.yaw)*Math.cos(rig.pitch)*rig.dist+(Math.random()-.5)*s,rig.y+Math.sin(rig.pitch)*rig.dist+(Math.random()-.5)*s,rig.z+Math.cos(rig.yaw)*Math.cos(rig.pitch)*rig.dist);cam.lookAt(rig.x,rig.y,rig.z);cam.setViewOffset(w,h,-rig.ox,-rig.oy,w,h);if(cine){const a=cam.position,b=V3(rig.x,rig.y,rig.z).sub(a),L=b.lengthSq();const clear=(v,rad)=>{v.sub(a);const k=cl(v.dot(b)/L,0,1);return k>.72||v.addScaledVector(b,-k).length()>rad};huts.forEach((o,p)=>o.g.visible=p===cineB||clear(o.g.position.clone().add(HD[p]).setY(.9),2.3));talls.forEach(([o,c,rad])=>o.visible=clear(c.clone().applyAxisAngle(V3(0,1,0),y0),rad))}huts.forEach(o=>{const near=o.g.position.x*Math.sin(rig.yaw)+o.g.position.z*Math.cos(rig.yaw)>0;o.near=(o.near??0)+((near?1:0)-(o.near??0))*(calm?1:Math.min(1,dt*5));o.tag.position.set(0,lp(2.55,.25,o.near),lp(-1.4,-2.75,o.near));if(w<h&&o.near>.01){const rx=Math.cos(rig.yaw),rz=-Math.sin(rig.yaw),sd=o.g.position.x*rx+o.g.position.z*rz>0?-1.15:1.15;o.tag.position.add(V3(rx,0,rz).multiplyScalar(sd*o.near).applyAxisAngle(V3(0,1,0),-o.yaw))}});props.rotation.y=y0}
 
 /* markers */
@@ -679,12 +685,15 @@ async function set3(v){if(v&&!W&&!trying){trying=true;$('m3N').textContent='Load
 const canPlace=()=>!busy&&(mode==='home'||mode==='local'||(mode==='online'&&S.phase==='lobby'&&net?.synced&&leader()===ME));
 function setPlace(n){if(!canPlace())return;pref.place=n;store.set('place',n);if(mode==='home'){S.place=n;snap();afterShow();return}if(mode==='local'&&S.phase==='lobby')readLocal();const N=structuredClone(S);N.place=n;N.ev=null;commit(N);if(mode==='local'&&S.phase!=='lobby'){snap();afterShow()}}
 function menu(){const f=(i,t,o)=>{$(i).textContent=t+(o?' on':' off');$(i).setAttribute('aria-pressed',o)};f('bSnd','Sound',snd);f('b3','3D board',on3);f('bCam','Follow camera',pref.cam);$('bTime').textContent='Time of day: '+pref.time;$('bPlace').textContent='Location: '+PLACES[okPlace(S.place)];$('bPlace').hidden=!canPlace();$('allG').hidden=noNet();for(const i of['bCam','bTime','bView'])$(i).hidden=!on3}
-function insets(){if(!on3)return;const w=innerWidth,h=innerHeight,big=w>=900,card=['vHome','vJoin','vLobby','vPlay'].map($).find(e=>!e.hidden),q=card?.getBoundingClientRect(),hd=$('hud').getBoundingClientRect();
-  W.insets(big?{t:hd.bottom+6,b:card?.id==='vPlay'?h-q.top+34:10,l:card&&card.id!=='vPlay'?q.right+4:0}:{t:hd.bottom+4,b:q?Math.min(h*.62,h-q.top+(card.id==='vPlay'?40:4)):0,l:0})}
+let insK='',insB=0;function insets(){if(!on3)return;const w=innerWidth,h=innerHeight,big=w>=900,card=['vHome','vJoin','vLobby','vPlay'].map($).find(e=>!e.hidden),q=card?.getBoundingClientRect(),hd=$('hud').getBoundingClientRect();
+  const play=card?.id==='vPlay',k=[w,h,play].join();if(k!==insK){insK=k;insB=0}/* during a game keep room for the tallest it has been, so the board doesn't bob about as buttons come and go */const low=b=>play?insB=Math.max(insB,b):b;
+  W.insets(big?{t:hd.bottom+6,b:low(play?h-q.top+34:10),l:card&&!play?q.right+4:0}:{t:hd.bottom+4,b:low(q?Math.min(h*.62,h-q.top+(play?40:4)):0),l:0})}
+/* a quick dip to dark, so a scene starts and ends with a clean cut and no swooping in and out */
+function dip(on){if(reduced)return;const e=$('dip');if(on){e.className='on';return}e.style.transition='none';e.className='on';void e.offsetWidth;e.style.transition='';e.className=''}
 let toastT='';function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('on');void e.offsetWidth;e.classList.add('on')}
-async function clip3(n,a,ai,b,bi,cs,an,bn){endClip?.();if(document.hidden)return;$('cineT').textContent=`${bn} ${(LINES3[W.place]||[])[n]||CLIPS[n].line}!`;$('cineS').textContent=`Courtesy of ${an}`;$('cine').hidden=false;document.documentElement.classList.add('cut');const C=W.startCine(n,a,ai,b,bi,cs);
+async function clip3(n,a,ai,b,bi,cs,an,bn){endClip?.();if(document.hidden)return;$('cineT').textContent=`${bn} ${(LINES3[W.place]||[])[n]||CLIPS[n].line}!`;$('cineS').textContent=`Courtesy of ${an}`;$('cine').hidden=false;document.documentElement.classList.add('cut');const C=W.startCine(n,a,ai,b,bi,cs);dip();
   await new Promise(res=>{let done=false;const q=[...tune,...CLIPS[n].cues,...wah].sort((x,y)=>x[0]-y[0]),t0=performance.now(),iv=setInterval(()=>{const t=performance.now()-t0;while(q.length&&q[0][0]<=t)q.shift()[1]()},16);
-    const fin=()=>{if(done)return;done=true;clearInterval(iv);clearTimeout(to);$('cine').hidden=true;document.documentElement.classList.remove('cut');endClip=null;C.stop();res()},to=setTimeout(fin,reduced?1500:DUR);endClip=fin;if(reduced){clearInterval(iv);sfx.hit()}})}
+    const fin=()=>{if(done)return;done=true;clearInterval(iv);clearTimeout(to);$('cine').hidden=true;document.documentElement.classList.remove('cut');endClip=null;C.stop();dip();res()},to=setTimeout(fin,reduced?1500:DUR);endClip=fin;if(reduced){clearInterval(iv);sfx.hit()}})}
 
 /* ---------- game shell ---------- */
 let S=freshState(),mode='home',net=null,queue=[],busy=false,since=0,bubbles={},gen=0,spect=false,saidFor='';
@@ -711,7 +720,7 @@ async function animate(N,g){const e=N.ev,T=reduced?0:1;if(!e)return;const who=S.
     else if(e.to>27&&e.f<28){sfx.home();await wait(350)}}}
 async function move3(N,g,e,who){W.mark([],false,e.p);const steps=e.f<0?[0]:Array.from({length:e.to-e.f},(_,i)=>e.f+1+i);
   for(const s of steps){const end=s===e.to;if(end&&e.h)W.aside(e.h[0],e.h[1],cellOf(e));await W.hop(e.p,e.i,s,()=>sfx.step());if(g!==gen||!on3)return}
-  if(e.h){const[q,j]=e.h,nm=N.seats[q]?.name||CN[q];try{navigator.vibrate?.([40,40,80])}catch{}say(`${who} sent ${nm} packing!`);await wait(reduced?0:220);if(g!==gen||!on3)return;await clip3(N.hits.reduce((x,y)=>x+y,q)%CLIPS.length,e.p,e.i,q,j,cellOf(e),who,nm)}
+  if(e.h){const[q,j]=e.h,nm=N.seats[q]?.name||CN[q];try{navigator.vibrate?.([40,40,80])}catch{}say(`${who} sent ${nm} packing!`);dip(1);await wait(reduced?0:220);if(g!==gen||!on3||document.hidden){dip();if(g!==gen||!on3)return}await clip3(N.hits.reduce((x,y)=>x+y,q)%CLIPS.length,e.p,e.i,q,j,cellOf(e),who,nm)}
   else if(e.to>27&&e.f<28){sfx.home();if(!reduced){toast('Home!');W.burst(W.pos(e.p,e.i),26,[COL[e.p],'#ffffff','#ffd95e'],3.4,{size:.07,life:1,up:1.5})}await wait(reduced?0:500)}}
 /* where the victim stood, counted from the victim's own start */
 const cellOf=e=>(cell(e.p,e.to)-7*e.h[0]+28)%28;
